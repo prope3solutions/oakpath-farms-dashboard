@@ -135,3 +135,42 @@ export const stockCountSchema = z.object({
     .transform(Number),
   note: z.string().trim().max(500).optional(),
 });
+
+const optionalDate = z
+  .string()
+  .trim()
+  .refine((s) => s === "" || /^\d{4}-\d{2}-\d{2}$/.test(s), "Pick a date.")
+  .optional();
+const optionalNumber = (msg: string) =>
+  z
+    .string()
+    .trim()
+    .refine((s) => s === "" || /^\d+(\.\d{1,2})?$/.test(s), msg)
+    .optional();
+
+export const fieldSchema = z
+  .object({
+    name: z.string().trim().min(1, "Give the field a name or code, like A1.").max(60),
+    crop: z.string().trim().max(80).optional(),
+    area: optionalNumber("Enter the size in hectares, like 4.2."),
+    stage: z.enum(["growing", "ready", "fallow", "attention"]),
+    plantedOn: optionalDate,
+    harvestOn: optionalDate,
+    issue: z.string().trim().max(300).optional(),
+  })
+  .refine((f) => !f.plantedOn || !f.harvestOn || f.plantedOn <= f.harvestOn, {
+    message: "Harvest should be after planting.",
+    path: ["harvestOn"],
+  });
+
+export const workLogSchema = z.object({
+  title: z.string().trim().min(1, "Say what was done.").max(200),
+});
+
+export const livestockSchema = z.object({
+  name: z.string().trim().min(1, "Give the group a name, like Layer house 1.").max(80),
+  kind: z.string().trim().min(1, "Say what animals, like Layers or Goats.").max(60),
+  headCount: z.string().trim().regex(/^\d+$/, "Enter a whole number."),
+  status: z.enum(["healthy", "watch", "attention"]),
+  notes: z.string().trim().max(300).optional(),
+});

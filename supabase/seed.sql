@@ -65,23 +65,28 @@ from seed_people p where p.role is not null;
 -- ---------------------------------------------------------------------------
 -- Fields (mockup FIELDS)
 -- ---------------------------------------------------------------------------
-insert into public.fields (farm_id, name, crop, area_ha, stage, issue, created_by)
+-- Planting and harvest dates come from the mockup's "days to harvest" and progress %.
+insert into public.fields (farm_id, name, crop, area_ha, stage, issue, planted_on, harvest_on, created_by)
 select 'fd000000-0000-4000-8000-000000000001', v.name, v.crop, v.ha, v.stage::public.field_stage, v.issue,
+       case when v.stage = 'fallow' then null
+            when v.prog >= 100 then current_date - 120
+            else current_date - round(v.days * v.prog / (100.0 - v.prog))::int end,
+       case when v.stage = 'fallow' then null else current_date + v.days end,
        '0d000000-0000-4000-8000-000000000001'
 from (values
-  ('A1', 'Maize',      4.2, 'growing',   null),
-  ('A2', 'Cassava',    6.0, 'growing',   null),
-  ('A3', 'Yam',        3.1, 'growing',   null),
-  ('B1', 'Tomato',     1.4, 'attention', 'Soil moisture is below target and leaf spots were reported.'),
-  ('B2', 'Pepper',     1.1, 'growing',   null),
-  ('B3', 'Plantain',   5.0, 'ready',     null),
-  ('C1', 'Maize',      3.8, 'ready',     null),
-  ('C2', 'Cover crop', 2.5, 'fallow',    null),
-  ('C3', 'Okra',       0.9, 'growing',   null),
-  ('D1', 'Cassava',    5.4, 'growing',   null),
-  ('D2', 'Cucumber',   0.8, 'attention', 'Drip line fault. The north rows are not getting water.'),
-  ('D3', null,         2.0, 'fallow',    null)
-) v (name, crop, ha, stage, issue);
+  ('A1', 'Maize',      4.2, 'growing',   null, 62, 34),
+  ('A2', 'Cassava',    6.0, 'growing',   null, 38, 152),
+  ('A3', 'Yam',        3.1, 'growing',   null, 71, 58),
+  ('B1', 'Tomato',     1.4, 'attention', 'Soil moisture is below target and leaf spots were reported.', 58, 21),
+  ('B2', 'Pepper',     1.1, 'growing',   null, 55, 27),
+  ('B3', 'Plantain',   5.0, 'ready',     null, 100, 0),
+  ('C1', 'Maize',      3.8, 'ready',     null, 100, 0),
+  ('C2', 'Cover crop', 2.5, 'fallow',    null, 0, 0),
+  ('C3', 'Okra',       0.9, 'growing',   null, 80, 12),
+  ('D1', 'Cassava',    5.4, 'growing',   null, 24, 190),
+  ('D2', 'Cucumber',   0.8, 'attention', 'Drip line fault. The north rows are not getting water.', 46, 25),
+  ('D3', null,         2.0, 'fallow',    null, 0, 0)
+) v (name, crop, ha, stage, issue, prog, days);
 
 -- ---------------------------------------------------------------------------
 -- Livestock (mockup LIVE)
@@ -257,6 +262,14 @@ from (values
   ('Weigh catfish sample, pond 2',          'tunde',    null, 'Fish pond 2',     1, time '10:00', 'low',    false)
 ) v (title, who, field, herd, in_days, at, priority, done)
 join seed_people w on w.key = v.who;
+
+-- Field work log (mockup: weeding, fertiliser, soil sample), as finished tasks.
+insert into public.tasks (farm_id, title, assigned_to, field_id, priority, done_at, done_by, created_at, created_by)
+select fl.farm_id, v.title, w.id, fl.id, 'medium', now() - make_interval(days => v.ago), w.id, now() - make_interval(days => v.ago), w.id
+from public.fields fl
+cross join (values ('Weeding completed', 2), ('NPK fertiliser applied', 7), ('Soil sample taken', 15)) v (title, ago)
+join seed_people w on w.key = 'emeka'
+where fl.farm_id = 'fd000000-0000-4000-8000-000000000001' and fl.stage <> 'fallow';
 
 drop table seed_people, seed_inv;
 
