@@ -240,7 +240,8 @@ as $$
     where f.farm_id = p_farm and f.deleted_at is null and f.stage = 'ready'
     union all
     select 'bad', format('%s is low', l.name),
-           format('%s %s left%s', trim_scale(l.on_hand), l.unit,
+           format('%s%s left%s', trim_scale(l.on_hand),
+                  case when l.unit ~ '^[0-9]' then ' × ' else ' ' end || l.unit,
                   case when l.days_left is not null then format(', about %s days', l.days_left) else '' end),
            'inventory', l.item_id
     from public.low_stock_alerts(p_farm) l
