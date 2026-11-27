@@ -2,15 +2,21 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
+/* The app is light-only (like the mockup). shadcn's dark: styles apply only
+   inside an explicit .dark wrapper, never from the phone's system setting. */
+@custom-variant dark (&:is(.dark *));
+
 /*
   Brand tokens, ported from the approved mockup (reference/mockup.html).
 
   --brand and --brand-accent are the two colours a farm can override (from
-  farms.color_primary / farms.color_accent). The farm layout sets them on a
-  wrapper element; everything else derives from them or from the fixed
-  neutral palette below. Components never hard-code a farm's colours.
+  farms.color_primary / farms.color_accent). The farm layout sets them inline
+  on a .farm-theme wrapper; the tokens are declared again on that wrapper so
+  everything derived from them picks up the farm's colours. Components never
+  hard-code a farm's colours.
 */
-:root {
+:root,
+.farm-theme {
   --brand: #0d3b1e;        /* forest */
   --brand-accent: #ffc954; /* sun */
 

@@ -1,0 +1,989 @@
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
+
+export type Database = {
+  public: {
+    Tables: {
+      audit_log: {
+        Row: {
+          action: Database["public"]["Enums"]["audit_action"]
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          farm_id: string
+          id: number
+          new_data: Json | null
+          old_data: Json | null
+          row_id: string
+          table_name: string
+        }
+        Insert: {
+          action: Database["public"]["Enums"]["audit_action"]
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          farm_id: string
+          id?: never
+          new_data?: Json | null
+          old_data?: Json | null
+          row_id: string
+          table_name: string
+        }
+        Update: {
+          action?: Database["public"]["Enums"]["audit_action"]
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          farm_id?: string
+          id?: never
+          new_data?: Json | null
+          old_data?: Json | null
+          row_id?: string
+          table_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "audit_log_farm_id_fkey"
+            columns: ["farm_id"]
+            isOneToOne: false
+            referencedRelation: "farms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      expenses: {
+        Row: {
+          amount_kobo: number
+          category: string
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          description: string
+          farm_id: string
+          id: string
+          note: string | null
+          spent_on: string
+        }
+        Insert: {
+          amount_kobo: number
+          category: string
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          description: string
+          farm_id: string
+          id?: string
+          note?: string | null
+          spent_on?: string
+        }
+        Update: {
+          amount_kobo?: number
+          category?: string
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          description?: string
+          farm_id?: string
+          id?: string
+          note?: string | null
+          spent_on?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "expenses_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expenses_farm_id_fkey"
+            columns: ["farm_id"]
+            isOneToOne: false
+            referencedRelation: "farms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      farms: {
+        Row: {
+          color_accent: string | null
+          color_primary: string | null
+          created_at: string
+          created_by: string | null
+          currency: string
+          deleted_at: string | null
+          id: string
+          logo_url: string | null
+          name: string
+          timezone: string
+        }
+        Insert: {
+          color_accent?: string | null
+          color_primary?: string | null
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          deleted_at?: string | null
+          id?: string
+          logo_url?: string | null
+          name: string
+          timezone?: string
+        }
+        Update: {
+          color_accent?: string | null
+          color_primary?: string | null
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          deleted_at?: string | null
+          id?: string
+          logo_url?: string | null
+          name?: string
+          timezone?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "farms_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      fields: {
+        Row: {
+          area_ha: number | null
+          created_at: string
+          created_by: string | null
+          crop: string | null
+          deleted_at: string | null
+          farm_id: string
+          harvest_on: string | null
+          id: string
+          issue: string | null
+          name: string
+          planted_on: string | null
+          stage: Database["public"]["Enums"]["field_stage"]
+        }
+        Insert: {
+          area_ha?: number | null
+          created_at?: string
+          created_by?: string | null
+          crop?: string | null
+          deleted_at?: string | null
+          farm_id: string
+          harvest_on?: string | null
+          id?: string
+          issue?: string | null
+          name: string
+          planted_on?: string | null
+          stage?: Database["public"]["Enums"]["field_stage"]
+        }
+        Update: {
+          area_ha?: number | null
+          created_at?: string
+          created_by?: string | null
+          crop?: string | null
+          deleted_at?: string | null
+          farm_id?: string
+          harvest_on?: string | null
+          id?: string
+          issue?: string | null
+          name?: string
+          planted_on?: string | null
+          stage?: Database["public"]["Enums"]["field_stage"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fields_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fields_farm_id_fkey"
+            columns: ["farm_id"]
+            isOneToOne: false
+            referencedRelation: "farms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      inventory_items: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          farm_id: string
+          id: string
+          name: string
+          reorder_level: number
+          unit: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          farm_id: string
+          id?: string
+          name: string
+          reorder_level?: number
+          unit: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          farm_id?: string
+          id?: string
+          name?: string
+          reorder_level?: number
+          unit?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inventory_items_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_items_farm_id_fkey"
+            columns: ["farm_id"]
+            isOneToOne: false
+            referencedRelation: "farms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      invites: {
+        Row: {
+          accepted_at: string | null
+          accepted_by: string | null
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          email: string
+          expires_at: string
+          farm_id: string
+          id: string
+          job_title: string | null
+          role: Database["public"]["Enums"]["farm_role"]
+          token: string
+        }
+        Insert: {
+          accepted_at?: string | null
+          accepted_by?: string | null
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          email: string
+          expires_at?: string
+          farm_id: string
+          id?: string
+          job_title?: string | null
+          role: Database["public"]["Enums"]["farm_role"]
+          token?: string
+        }
+        Update: {
+          accepted_at?: string | null
+          accepted_by?: string | null
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          email?: string
+          expires_at?: string
+          farm_id?: string
+          id?: string
+          job_title?: string | null
+          role?: Database["public"]["Enums"]["farm_role"]
+          token?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invites_accepted_by_fkey"
+            columns: ["accepted_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invites_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invites_farm_id_fkey"
+            columns: ["farm_id"]
+            isOneToOne: false
+            referencedRelation: "farms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      livestock_groups: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          farm_id: string
+          head_count: number
+          id: string
+          kind: string
+          name: string
+          notes: string | null
+          status: Database["public"]["Enums"]["livestock_status"]
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          farm_id: string
+          head_count?: number
+          id?: string
+          kind: string
+          name: string
+          notes?: string | null
+          status?: Database["public"]["Enums"]["livestock_status"]
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          farm_id?: string
+          head_count?: number
+          id?: string
+          kind?: string
+          name?: string
+          notes?: string | null
+          status?: Database["public"]["Enums"]["livestock_status"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "livestock_groups_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "livestock_groups_farm_id_fkey"
+            columns: ["farm_id"]
+            isOneToOne: false
+            referencedRelation: "farms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      memberships: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          farm_id: string
+          id: string
+          job_title: string | null
+          role: Database["public"]["Enums"]["farm_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          farm_id: string
+          id?: string
+          job_title?: string | null
+          role: Database["public"]["Enums"]["farm_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          farm_id?: string
+          id?: string
+          job_title?: string | null
+          role?: Database["public"]["Enums"]["farm_role"]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "memberships_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "memberships_farm_id_fkey"
+            columns: ["farm_id"]
+            isOneToOne: false
+            referencedRelation: "farms"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "memberships_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      products: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          farm_id: string
+          id: string
+          name: string
+          unit: string
+          unit_price_kobo: number
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          farm_id: string
+          id?: string
+          name: string
+          unit: string
+          unit_price_kobo?: number
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          farm_id?: string
+          id?: string
+          name?: string
+          unit?: string
+          unit_price_kobo?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "products_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "products_farm_id_fkey"
+            columns: ["farm_id"]
+            isOneToOne: false
+            referencedRelation: "farms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          email: string
+          full_name: string
+          id: string
+          phone: string | null
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          email: string
+          full_name?: string
+          id: string
+          phone?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          email?: string
+          full_name?: string
+          id?: string
+          phone?: string | null
+        }
+        Relationships: []
+      }
+      sales: {
+        Row: {
+          amount_kobo: number
+          created_at: string
+          created_by: string | null
+          customer_name: string | null
+          deleted_at: string | null
+          due_on: string | null
+          farm_id: string
+          id: string
+          note: string | null
+          product_id: string
+          quantity: number
+          sold_on: string
+          status: Database["public"]["Enums"]["sale_status"]
+          unit_price_kobo: number
+        }
+        Insert: {
+          amount_kobo: number
+          created_at?: string
+          created_by?: string | null
+          customer_name?: string | null
+          deleted_at?: string | null
+          due_on?: string | null
+          farm_id: string
+          id?: string
+          note?: string | null
+          product_id: string
+          quantity: number
+          sold_on?: string
+          status?: Database["public"]["Enums"]["sale_status"]
+          unit_price_kobo: number
+        }
+        Update: {
+          amount_kobo?: number
+          created_at?: string
+          created_by?: string | null
+          customer_name?: string | null
+          deleted_at?: string | null
+          due_on?: string | null
+          farm_id?: string
+          id?: string
+          note?: string | null
+          product_id?: string
+          quantity?: number
+          sold_on?: string
+          status?: Database["public"]["Enums"]["sale_status"]
+          unit_price_kobo?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sales_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sales_farm_id_product_id_fkey"
+            columns: ["farm_id", "product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["farm_id", "id"]
+          },
+        ]
+      }
+      stock_movements: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          farm_id: string
+          id: string
+          item_id: string
+          kind: Database["public"]["Enums"]["movement_kind"]
+          note: string | null
+          occurred_at: string
+          quantity: number
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          farm_id: string
+          id?: string
+          item_id: string
+          kind: Database["public"]["Enums"]["movement_kind"]
+          note?: string | null
+          occurred_at?: string
+          quantity: number
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          farm_id?: string
+          id?: string
+          item_id?: string
+          kind?: Database["public"]["Enums"]["movement_kind"]
+          note?: string | null
+          occurred_at?: string
+          quantity?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stock_movements_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_movements_farm_id_item_id_fkey"
+            columns: ["farm_id", "item_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_items"
+            referencedColumns: ["farm_id", "id"]
+          },
+        ]
+      }
+      tasks: {
+        Row: {
+          assigned_to: string | null
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          done_at: string | null
+          done_by: string | null
+          due_at: string | null
+          farm_id: string
+          field_id: string | null
+          id: string
+          livestock_group_id: string | null
+          note: string | null
+          priority: Database["public"]["Enums"]["task_priority"]
+          title: string
+        }
+        Insert: {
+          assigned_to?: string | null
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          done_at?: string | null
+          done_by?: string | null
+          due_at?: string | null
+          farm_id: string
+          field_id?: string | null
+          id?: string
+          livestock_group_id?: string | null
+          note?: string | null
+          priority?: Database["public"]["Enums"]["task_priority"]
+          title: string
+        }
+        Update: {
+          assigned_to?: string | null
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          done_at?: string | null
+          done_by?: string | null
+          due_at?: string | null
+          farm_id?: string
+          field_id?: string | null
+          id?: string
+          livestock_group_id?: string | null
+          note?: string | null
+          priority?: Database["public"]["Enums"]["task_priority"]
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tasks_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tasks_done_by_fkey"
+            columns: ["done_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tasks_farm_id_assigned_to_fkey"
+            columns: ["farm_id", "assigned_to"]
+            isOneToOne: false
+            referencedRelation: "memberships"
+            referencedColumns: ["farm_id", "user_id"]
+          },
+          {
+            foreignKeyName: "tasks_farm_id_field_id_fkey"
+            columns: ["farm_id", "field_id"]
+            isOneToOne: false
+            referencedRelation: "fields"
+            referencedColumns: ["farm_id", "id"]
+          },
+          {
+            foreignKeyName: "tasks_farm_id_fkey"
+            columns: ["farm_id"]
+            isOneToOne: false
+            referencedRelation: "farms"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tasks_farm_id_livestock_group_id_fkey"
+            columns: ["farm_id", "livestock_group_id"]
+            isOneToOne: false
+            referencedRelation: "livestock_groups"
+            referencedColumns: ["farm_id", "id"]
+          },
+        ]
+      }
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      accept_invite: { Args: { p_token: string }; Returns: string }
+      create_farm: { Args: { p_name: string }; Returns: string }
+      get_invite: {
+        Args: { p_token: string }
+        Returns: {
+          email: string
+          farm_name: string
+          is_open: boolean
+          role: Database["public"]["Enums"]["farm_role"]
+        }[]
+      }
+      livestock_summary: {
+        Args: { p_farm: string }
+        Returns: {
+          groups: number
+          head_count: number
+          kind: string
+          needs_attention: number
+        }[]
+      }
+      low_stock_alerts: {
+        Args: { p_farm: string }
+        Returns: {
+          days_left: number
+          item_id: string
+          name: string
+          on_hand: number
+          reorder_level: number
+          unit: string
+          used_per_day: number
+        }[]
+      }
+      money_series: {
+        Args: { p_farm: string; p_from: string; p_step: string; p_to: string }
+        Returns: {
+          bucket_end: string
+          bucket_start: string
+          expenses_kobo: number
+          revenue_kobo: number
+        }[]
+      }
+      monthly_totals: {
+        Args: { p_farm: string; p_months?: number }
+        Returns: {
+          expenses_kobo: number
+          month: string
+          revenue_kobo: number
+        }[]
+      }
+      overview_alerts: {
+        Args: { p_farm: string }
+        Returns: {
+          detail: string
+          ref_id: string
+          screen: string
+          severity: string
+          title: string
+        }[]
+      }
+      period_totals: {
+        Args: { p_farm: string; p_from: string; p_to: string }
+        Returns: {
+          expense_count: number
+          expenses_kobo: number
+          revenue_kobo: number
+          sales_count: number
+          unpaid_kobo: number
+        }[]
+      }
+      revenue_by_product: {
+        Args: { p_farm: string; p_from: string; p_to: string }
+        Returns: {
+          name: string
+          product_id: string
+          quantity: number
+          revenue_kobo: number
+          unit: string
+        }[]
+      }
+      stock_levels: {
+        Args: { p_farm: string }
+        Returns: {
+          days_left: number
+          is_low: boolean
+          item_id: string
+          last_movement_at: string
+          name: string
+          on_hand: number
+          reorder_level: number
+          unit: string
+          used_per_day: number
+        }[]
+      }
+      task_summary: {
+        Args: { p_farm: string }
+        Returns: {
+          done_today: number
+          due_today: number
+          open_count: number
+          overdue_count: number
+        }[]
+      }
+    }
+    Enums: {
+      audit_action: "update" | "delete" | "restore" | "hard_delete"
+      farm_role: "owner" | "manager" | "worker"
+      field_stage: "growing" | "ready" | "fallow" | "attention"
+      livestock_status: "healthy" | "watch" | "attention"
+      movement_kind: "in" | "out" | "adjust"
+      sale_status: "pending" | "paid" | "delivered"
+      task_priority: "high" | "medium" | "low"
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+}
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
+    : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  public: {
+    Enums: {
+      audit_action: ["update", "delete", "restore", "hard_delete"],
+      farm_role: ["owner", "manager", "worker"],
+      field_stage: ["growing", "ready", "fallow", "attention"],
+      livestock_status: ["healthy", "watch", "attention"],
+      movement_kind: ["in", "out", "adjust"],
+      sale_status: ["pending", "paid", "delivered"],
+      task_priority: ["high", "medium", "low"],
+    },
+  },
+} as const
+
