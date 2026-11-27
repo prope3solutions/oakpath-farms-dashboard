@@ -53,3 +53,20 @@ export function bucketLabel(key: RangeKey, iso: string): string {
   if (key === "12m") return d.toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" });
   return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 }
+
+/**
+ * "2026-11-27" + "14:30" in the farm's timezone -> UTC ISO string.
+ * Works for any IANA zone (Lagos has no daylight saving, but others do).
+ */
+export function zonedToUtc(date: string, time: string, timezone: string): string {
+  const [y, mo, d] = date.split("-").map(Number);
+  const [h, mi] = (time || "09:00").split(":").map(Number);
+  const guess = Date.UTC(y, mo - 1, d, h, mi);
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-US", { timeZone: timezone, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })
+      .formatToParts(new Date(guess))
+      .map((p) => [p.type, p.value]),
+  );
+  const asZoned = Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day), Number(parts.hour), Number(parts.minute));
+  return new Date(guess - (asZoned - guess)).toISOString();
+}

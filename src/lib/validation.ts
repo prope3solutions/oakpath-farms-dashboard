@@ -174,3 +174,15 @@ export const livestockSchema = z.object({
   status: z.enum(["healthy", "watch", "attention"]),
   notes: z.string().trim().max(300).optional(),
 });
+
+const optionalId = z.string().refine((s) => s === "" || /^[0-9a-f-]{36}$/i.test(s)).optional();
+
+export const taskSchema = z.object({
+  title: z.string().trim().min(1, "Say what needs doing.").max(200),
+  assignedTo: optionalId,
+  fieldId: optionalId,
+  groupId: optionalId,
+  dueDate: z.string().trim().refine((s) => s === "" || /^\d{4}-\d{2}-\d{2}$/.test(s), "Pick a date.").optional(),
+  dueTime: z.string().trim().refine((s) => s === "" || /^\d{2}:\d{2}$/.test(s), "Pick a time.").optional(),
+  priority: z.enum(["high", "medium", "low"]),
+});
