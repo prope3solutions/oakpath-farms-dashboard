@@ -1,0 +1,290 @@
+-- RLS test: proves farms cannot see each other, and that roles behave.
+--
+-- Plain SQL, no extensions. Runs inside one transaction and rolls back, so it
+-- leaves no data behind. Any failed check aborts with "FAIL: ...".
+--
+--   npm run db:test
+--
+-- Cast:
+--   Farm A: owner OA, manager MA, workers WA and WA2
+--   Farm B: owner OB, worker WB
+--   NEW:    signed up but not in any farm yet
+
+\set ON_ERROR_STOP on
+\set QUIET on
+\pset tuples_only on
+-- Hide query results; the checks report through NOTICE lines.
+\o /dev/null
+
+begin;
+
+-- Switch "who am I" the same way the API does for a signed-in request.
+\set as_postgres 'reset role; set local request.jwt.claims to '''';'
+\set as_anon     'reset role; set local role anon; set local request.jwt.claims to '''';'
+\set as_OA  'reset role; set local role authenticated; set local request.jwt.claims to ''{"sub":"00000000-0000-0000-0000-0000000000a1"}'';'
+\set as_MA  'reset role; set local role authenticated; set local request.jwt.claims to ''{"sub":"00000000-0000-0000-0000-0000000000a2"}'';'
+\set as_WA  'reset role; set local role authenticated; set local request.jwt.claims to ''{"sub":"00000000-0000-0000-0000-0000000000a3"}'';'
+\set as_WA2 'reset role; set local role authenticated; set local request.jwt.claims to ''{"sub":"00000000-0000-0000-0000-0000000000a4"}'';'
+\set as_OB  'reset role; set local role authenticated; set local request.jwt.claims to ''{"sub":"00000000-0000-0000-0000-0000000000b1"}'';'
+\set as_WB  'reset role; set local role authenticated; set local request.jwt.claims to ''{"sub":"00000000-0000-0000-0000-0000000000b2"}'';'
+\set as_NEW 'reset role; set local role authenticated; set local request.jwt.claims to ''{"sub":"00000000-0000-0000-0000-0000000000c1"}'';'
+
+-- Assertion helper (temporary, disappears with the session).
+create function pg_temp.ok(passed boolean, label text) returns void
+language plpgsql as $$
+begin
+  if not coalesce(passed, false) then
+    raise exception 'FAIL: %', label;
+  end if;
+  raise notice 'ok - %', label;
+end
+$$;
+
+-- Runs a statement that must be refused (permission or policy error).
+create function pg_temp.refused(stmt text, label text) returns void
+language plpgsql as $$
+begin
+  execute stmt;
+  raise exception 'FAIL: % (statement was allowed)', label;
+exception
+  when insufficient_privilege or check_violation or foreign_key_violation
+       or no_data_found or raise_exception then
+    if sqlerrm like 'FAIL:%' then raise; end if;
+    raise notice 'ok - % (refused: %)', label, sqlerrm;
+end
+$$;
+
+-- Runs an UPDATE that RLS must filter down to zero rows.
+create function pg_temp.no_rows(stmt text, label text) returns void
+language plpgsql as $$
+declare n integer;
+begin
+  execute stmt;
+  get diagnostics n = row_count;
+  perform pg_temp.ok(n = 0, label || format(' (%s rows changed)', n));
+end
+$$;
+
+grant execute on all functions in schema pg_temp to anon, authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Fixtures (as the database owner, bypassing RLS)
+-- ---------------------------------------------------------------------------
+:as_postgres
+
+insert into public.profiles (id, email, full_name) values
+  ('00000000-0000-0000-0000-0000000000a1', 'oa@test.local',  'Owner A'),
+  ('00000000-0000-0000-0000-0000000000a2', 'ma@test.local',  'Manager A'),
+  ('00000000-0000-0000-0000-0000000000a3', 'wa@test.local',  'Worker A'),
+  ('00000000-0000-0000-0000-0000000000a4', 'wa2@test.local', 'Worker A2'),
+  ('00000000-0000-0000-0000-0000000000b1', 'ob@test.local',  'Owner B'),
+  ('00000000-0000-0000-0000-0000000000b2', 'wb@test.local',  'Worker B'),
+  ('00000000-0000-0000-0000-0000000000c1', 'new@test.local', 'New person');
+
+insert into public.farms (id, name) values
+  ('f0000000-0000-0000-0000-00000000000a', 'Test Farm A'),
+  ('f0000000-0000-0000-0000-00000000000b', 'Test Farm B');
+
+insert into public.memberships (farm_id, user_id, role) values
+  ('f0000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a1', 'owner'),
+  ('f0000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a2', 'manager'),
+  ('f0000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a3', 'worker'),
+  ('f0000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a4', 'worker'),
+  ('f0000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-0000000000b1', 'owner'),
+  ('f0000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-0000000000b2', 'worker');
+
+insert into public.inventory_items (id, farm_id, name, unit, reorder_level) values
+  ('10000000-0000-0000-0000-00000000000a', 'f0000000-0000-0000-0000-00000000000a', 'Layer mash', 'bags', 50),
+  ('10000000-0000-0000-0000-00000000000b', 'f0000000-0000-0000-0000-00000000000b', 'Fish feed',  'bags', 5);
+
+insert into public.products (id, farm_id, name, unit, unit_price_kobo) values
+  ('20000000-0000-0000-0000-00000000000a', 'f0000000-0000-0000-0000-00000000000a', 'Eggs',    'crate', 480000),
+  ('20000000-0000-0000-0000-00000000000b', 'f0000000-0000-0000-0000-00000000000b', 'Catfish', 'kg',    380000);
+
+insert into public.stock_movements (id, farm_id, item_id, kind, quantity, created_by) values
+  ('30000000-0000-0000-0000-0000000000a3', 'f0000000-0000-0000-0000-00000000000a', '10000000-0000-0000-0000-00000000000a', 'in',  60, '00000000-0000-0000-0000-0000000000a3'),
+  ('30000000-0000-0000-0000-0000000000a4', 'f0000000-0000-0000-0000-00000000000a', '10000000-0000-0000-0000-00000000000a', 'out', 18, '00000000-0000-0000-0000-0000000000a4'),
+  ('30000000-0000-0000-0000-0000000000b2', 'f0000000-0000-0000-0000-00000000000b', '10000000-0000-0000-0000-00000000000b', 'in',  30, '00000000-0000-0000-0000-0000000000b2');
+
+insert into public.sales (farm_id, product_id, quantity, unit_price_kobo, created_by) values
+  ('f0000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-00000000000a', 10, 480000, '00000000-0000-0000-0000-0000000000a3'),
+  ('f0000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-00000000000a', 5,  480000, '00000000-0000-0000-0000-0000000000a4'),
+  ('f0000000-0000-0000-0000-00000000000b', '20000000-0000-0000-0000-00000000000b', 20, 380000, '00000000-0000-0000-0000-0000000000b2');
+
+insert into public.expenses (farm_id, category, description, amount_kobo, created_by) values
+  ('f0000000-0000-0000-0000-00000000000a', 'Feed', 'Layer mash', 31200000, '00000000-0000-0000-0000-0000000000a2'),
+  ('f0000000-0000-0000-0000-00000000000b', 'Feed', 'Fish feed',  22500000, '00000000-0000-0000-0000-0000000000b1');
+
+insert into public.tasks (id, farm_id, title, assigned_to, created_by) values
+  ('40000000-0000-0000-0000-0000000000a3', 'f0000000-0000-0000-0000-00000000000a', 'Crate eggs',   '00000000-0000-0000-0000-0000000000a3', '00000000-0000-0000-0000-0000000000a1'),
+  ('40000000-0000-0000-0000-0000000000a4', 'f0000000-0000-0000-0000-00000000000a', 'Repair drip',  '00000000-0000-0000-0000-0000000000a4', '00000000-0000-0000-0000-0000000000a1'),
+  ('40000000-0000-0000-0000-0000000000b2', 'f0000000-0000-0000-0000-00000000000b', 'Check pond',   '00000000-0000-0000-0000-0000000000b2', '00000000-0000-0000-0000-0000000000b1');
+
+-- ---------------------------------------------------------------------------
+-- 1. Farm B's owner cannot read or touch farm A
+-- ---------------------------------------------------------------------------
+\echo '--- Farm B owner vs farm A'
+:as_OB
+select pg_temp.ok((select count(*) from public.farms where id = 'f0000000-0000-0000-0000-00000000000a') = 0, 'OB cannot see farm A');
+select pg_temp.ok((select count(*) from public.memberships where farm_id = 'f0000000-0000-0000-0000-00000000000a') = 0, 'OB cannot see farm A memberships');
+select pg_temp.ok((select count(*) from public.inventory_items where farm_id = 'f0000000-0000-0000-0000-00000000000a') = 0, 'OB cannot see farm A items');
+select pg_temp.ok((select count(*) from public.stock_movements where farm_id = 'f0000000-0000-0000-0000-00000000000a') = 0, 'OB cannot see farm A stock movements');
+select pg_temp.ok((select count(*) from public.products where farm_id = 'f0000000-0000-0000-0000-00000000000a') = 0, 'OB cannot see farm A products');
+select pg_temp.ok((select count(*) from public.sales where farm_id = 'f0000000-0000-0000-0000-00000000000a') = 0, 'OB cannot see farm A sales');
+select pg_temp.ok((select count(*) from public.expenses where farm_id = 'f0000000-0000-0000-0000-00000000000a') = 0, 'OB cannot see farm A expenses');
+select pg_temp.ok((select count(*) from public.tasks where farm_id = 'f0000000-0000-0000-0000-00000000000a') = 0, 'OB cannot see farm A tasks');
+select pg_temp.ok((select count(*) from public.profiles where id = '00000000-0000-0000-0000-0000000000a3') = 0, 'OB cannot see farm A staff profiles');
+select pg_temp.ok((select count(*) from public.stock_levels('f0000000-0000-0000-0000-00000000000a')) = 0, 'OB gets no farm A stock levels');
+select pg_temp.ok((select count(*) from public.period_totals('f0000000-0000-0000-0000-00000000000a', '2000-01-01', '2100-01-01')) = 0, 'OB gets no farm A totals');
+select pg_temp.ok((select count(*) from public.monthly_totals('f0000000-0000-0000-0000-00000000000a')) = 0, 'OB gets no farm A monthly totals');
+select pg_temp.ok((select count(*) from public.overview_alerts('f0000000-0000-0000-0000-00000000000a')) = 0, 'OB gets no farm A alerts');
+select pg_temp.ok((select count(*) from public.stock_movements) = 1, 'OB sees exactly farm B''s one movement');
+
+select pg_temp.refused($$insert into public.stock_movements (farm_id, item_id, kind, quantity)
+  values ('f0000000-0000-0000-0000-00000000000a', '10000000-0000-0000-0000-00000000000a', 'out', 5)$$,
+  'OB cannot add a movement to farm A');
+select pg_temp.refused($$insert into public.stock_movements (farm_id, item_id, kind, quantity)
+  values ('f0000000-0000-0000-0000-00000000000b', '10000000-0000-0000-0000-00000000000a', 'out', 5)$$,
+  'OB cannot point a farm B movement at a farm A item');
+select pg_temp.no_rows($$update public.inventory_items set reorder_level = 0
+  where farm_id = 'f0000000-0000-0000-0000-00000000000a'$$, 'OB cannot edit farm A items');
+select pg_temp.no_rows($$update public.farms set name = 'Hacked'
+  where id = 'f0000000-0000-0000-0000-00000000000a'$$, 'OB cannot rename farm A');
+
+-- ---------------------------------------------------------------------------
+-- 2. Farm B's worker cannot read farm A either
+-- ---------------------------------------------------------------------------
+\echo '--- Farm B worker vs farm A'
+:as_WB
+select pg_temp.ok((select count(*) from public.inventory_items where farm_id = 'f0000000-0000-0000-0000-00000000000a') = 0, 'WB cannot see farm A items');
+select pg_temp.ok((select count(*) from public.sales where farm_id = 'f0000000-0000-0000-0000-00000000000a') = 0, 'WB cannot see farm A sales');
+select pg_temp.ok((select count(*) from public.stock_levels('f0000000-0000-0000-0000-00000000000a')) = 0, 'WB gets no farm A stock levels');
+
+-- ---------------------------------------------------------------------------
+-- 3. Worker A: reads the lists, adds entries, sees only their own entries
+-- ---------------------------------------------------------------------------
+\echo '--- Worker in farm A'
+:as_WA
+select pg_temp.ok((select count(*) from public.inventory_items) = 1, 'WA sees farm A items');
+select pg_temp.ok((select count(*) from public.products) = 1, 'WA sees farm A products');
+select pg_temp.ok((select count(*) from public.stock_movements) = 1, 'WA sees only their own movement, not WA2''s');
+select pg_temp.ok((select count(*) from public.sales) = 1, 'WA sees only their own sale');
+select pg_temp.ok((select count(*) from public.expenses) = 0, 'WA cannot see the manager''s expense');
+select pg_temp.ok((select count(*) from public.audit_log) = 0, 'WA cannot read the audit log');
+select pg_temp.ok((select count(*) from public.memberships) = 1, 'WA sees only their own membership');
+select pg_temp.ok((select count(*) from public.profiles) = 1, 'WA sees only their own profile');
+select pg_temp.ok((select count(*) from public.tasks) = 1, 'WA sees only their task');
+select pg_temp.ok((select on_hand from public.stock_levels('f0000000-0000-0000-0000-00000000000a')) = 42,
+  'WA sees true stock on hand (60 in - 18 out = 42) from everyone''s movements');
+select pg_temp.ok((select is_low from public.stock_levels('f0000000-0000-0000-0000-00000000000a')), 'Layer mash is flagged low (42 <= 50)');
+select pg_temp.ok((select count(*) from public.period_totals('f0000000-0000-0000-0000-00000000000a', '2000-01-01', '2100-01-01')) = 0,
+  'WA cannot see farm money totals');
+
+insert into public.stock_movements (farm_id, item_id, kind, quantity, note)
+  values ('f0000000-0000-0000-0000-00000000000a', '10000000-0000-0000-0000-00000000000a', 'out', 7, 'Morning feed');
+select pg_temp.ok((select count(*) from public.stock_movements) = 2, 'WA can take stock out');
+select pg_temp.ok((select created_by from public.stock_movements where note = 'Morning feed') = '00000000-0000-0000-0000-0000000000a3',
+  'The movement is stamped with WA as the author');
+insert into public.sales (farm_id, product_id, quantity, unit_price_kobo, customer_name)
+  values ('f0000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-00000000000a', 2, 480000, 'Walk-in');
+select pg_temp.ok((select amount_kobo from public.sales where customer_name = 'Walk-in') = 960000, 'WA can record a sale; total is filled in');
+insert into public.expenses (farm_id, category, description, amount_kobo)
+  values ('f0000000-0000-0000-0000-00000000000a', 'Transport', 'Okada to market', 150000);
+select pg_temp.ok(true, 'WA can record an expense');
+
+select pg_temp.refused($$insert into public.stock_movements (farm_id, item_id, kind, quantity, created_by)
+  values ('f0000000-0000-0000-0000-00000000000a', '10000000-0000-0000-0000-00000000000a', 'in', 1, '00000000-0000-0000-0000-0000000000a4')$$,
+  'WA cannot log a movement under WA2''s name');
+select pg_temp.refused($$insert into public.inventory_items (farm_id, name, unit)
+  values ('f0000000-0000-0000-0000-00000000000a', 'Diesel', 'litres')$$,
+  'WA cannot create inventory items');
+select pg_temp.no_rows($$update public.stock_movements set quantity = 1$$, 'WA cannot edit movements');
+select pg_temp.refused($$delete from public.stock_movements$$, 'WA cannot delete movements');
+
+update public.tasks set done_at = now(), done_by = '00000000-0000-0000-0000-0000000000a3'
+  where id = '40000000-0000-0000-0000-0000000000a3';
+select pg_temp.ok((select done_at is not null from public.tasks where id = '40000000-0000-0000-0000-0000000000a3'), 'WA can mark their task done');
+select pg_temp.refused($$update public.tasks set title = 'Something else' where id = '40000000-0000-0000-0000-0000000000a3'$$,
+  'WA cannot rename a task');
+select pg_temp.no_rows($$update public.tasks set done_at = now(), done_by = '00000000-0000-0000-0000-0000000000a3'
+  where id = '40000000-0000-0000-0000-0000000000a4'$$, 'WA cannot complete WA2''s task');
+
+-- ---------------------------------------------------------------------------
+-- 4. Manager A: sees everything in farm A, ledger stays append-only
+-- ---------------------------------------------------------------------------
+\echo '--- Manager in farm A'
+:as_MA
+select pg_temp.ok((select count(*) from public.stock_movements) = 3, 'MA sees every farm A movement');
+select pg_temp.ok((select count(*) from public.sales) = 3, 'MA sees every farm A sale');
+select pg_temp.ok((select count(*) from public.sales where farm_id = 'f0000000-0000-0000-0000-00000000000b') = 0, 'MA still sees nothing from farm B');
+select pg_temp.ok((select revenue_kobo from public.period_totals('f0000000-0000-0000-0000-00000000000a', '2000-01-01', '2100-01-01')) = 8160000,
+  'MA gets farm A revenue: (10 + 5 + 2) x 4,800 naira');
+select pg_temp.ok((select count(*) from public.overview_alerts('f0000000-0000-0000-0000-00000000000a') where screen = 'inventory') = 1,
+  'Low stock shows up in the owner alerts');
+
+update public.inventory_items set reorder_level = 40 where id = '10000000-0000-0000-0000-00000000000a';
+select pg_temp.ok((select reorder_level from public.inventory_items where id = '10000000-0000-0000-0000-00000000000a') = 40, 'MA can edit an item');
+select pg_temp.refused($$update public.stock_movements set quantity = 1 where id = '30000000-0000-0000-0000-0000000000a3'$$,
+  'MA cannot change a movement''s quantity (ledger is append-only)');
+update public.stock_movements set deleted_at = now() where id = '30000000-0000-0000-0000-0000000000a4';
+select pg_temp.ok((select count(*) from public.audit_log where row_id = '30000000-0000-0000-0000-0000000000a4' and action = 'delete') = 1,
+  'MA can void a movement, and it is written to the audit log');
+select pg_temp.ok((select on_hand from public.stock_levels('f0000000-0000-0000-0000-00000000000a')) = 53,
+  'Voided movement no longer counts (60 - 7 = 53)');
+select pg_temp.refused($$insert into public.invites (farm_id, email, role)
+  values ('f0000000-0000-0000-0000-00000000000a', 'someone@test.local', 'worker')$$,
+  'MA cannot invite staff (owner only)');
+select pg_temp.no_rows($$update public.memberships set role = 'owner'
+  where user_id = '00000000-0000-0000-0000-0000000000a2'$$, 'MA cannot promote themself');
+
+-- ---------------------------------------------------------------------------
+-- 5. Owner A: staff, invites, guards
+-- ---------------------------------------------------------------------------
+\echo '--- Owner of farm A'
+:as_OA
+select pg_temp.ok((select count(*) from public.profiles) = 4, 'OA sees their own staff profiles');
+select pg_temp.refused($$update public.memberships set role = 'manager'
+  where user_id = '00000000-0000-0000-0000-0000000000a1'$$, 'OA cannot demote the last owner');
+select pg_temp.refused($$delete from public.sales$$, 'Even the owner cannot hard delete');
+insert into public.invites (farm_id, email, role, token)
+  values ('f0000000-0000-0000-0000-00000000000a', 'NEW@test.local', 'worker', '50000000-0000-0000-0000-000000000001');
+select pg_temp.ok(true, 'OA can invite a worker');
+select pg_temp.refused($$insert into public.invites (farm_id, email, role)
+  values ('f0000000-0000-0000-0000-00000000000b', 'x@test.local', 'worker')$$,
+  'OA cannot invite into farm B');
+
+-- ---------------------------------------------------------------------------
+-- 6. Invites
+-- ---------------------------------------------------------------------------
+\echo '--- Invites'
+:as_anon
+select pg_temp.ok((select farm_name from public.get_invite('50000000-0000-0000-0000-000000000001')) = 'Test Farm A',
+  'The invite page can show the farm name before sign-in');
+select pg_temp.refused($$select * from public.farms$$, 'Anonymous visitors cannot read tables');
+
+:as_WB
+select pg_temp.refused($$select public.accept_invite('50000000-0000-0000-0000-000000000001')$$,
+  'Someone with a different email cannot use the invite');
+
+:as_NEW
+select pg_temp.ok((select count(*) from public.farms) = 0, 'NEW sees no farms before accepting');
+select pg_temp.ok(public.accept_invite('50000000-0000-0000-0000-000000000001') = 'f0000000-0000-0000-0000-00000000000a',
+  'NEW accepts the invite (email match ignores case)');
+select pg_temp.ok((select role from public.memberships) = 'worker', 'NEW is now a worker in farm A');
+select pg_temp.ok((select count(*) from public.inventory_items) = 1, 'NEW can now see farm A items');
+select pg_temp.refused($$select public.accept_invite('50000000-0000-0000-0000-000000000001')$$,
+  'The same invite cannot be used twice');
+
+-- ---------------------------------------------------------------------------
+-- 7. Creating a farm
+-- ---------------------------------------------------------------------------
+\echo '--- Creating a farm'
+:as_WB
+select pg_temp.ok(public.create_farm('Second Farm') is not null, 'Any signed-in user can create a farm');
+select pg_temp.ok((select role from public.memberships m join public.farms f on f.id = m.farm_id where f.name = 'Second Farm') = 'owner',
+  'They become its owner');
+select pg_temp.refused($$insert into public.farms (name) values ('Sneaky')$$, 'Farms cannot be inserted directly');
+
+\echo ''
+\echo 'All RLS checks passed.'
+rollback;
