@@ -1,0 +1,263 @@
+-- DEV ONLY. Demo farm built from the mockup's sample data.
+--
+-- Loaded automatically into the LOCAL database by `npm run db:start` and
+-- `npm run db:reset`. Never run this against a shared or production project:
+-- real farms start empty and enter their own data.
+--
+-- Demo logins (all use the password: farm-demo-1)
+--   owner@demo.local     owner
+--   emeka@demo.local     manager  (Farm supervisor)
+--   grace@demo.local     worker   (Poultry attendant)
+--   tunde@demo.local     worker   (Irrigation and ponds)
+--   blessing@ / ibrahim@ / chioma@demo.local   workers
+--   newfarmer@demo.local signed up, no farm yet (to try "create a farm")
+
+do $seed$
+begin
+
+
+-- ---------------------------------------------------------------------------
+-- Login users. Inserting into auth.* is Supabase-specific, which is fine for
+-- a local-only seed. The adapter trigger copies each one into profiles.
+-- ---------------------------------------------------------------------------
+create temporary table seed_people (key text primary key, id uuid, email text, full_name text, role public.farm_role, job_title text)
+;
+
+insert into seed_people values
+  ('owner',     '0d000000-0000-4000-8000-000000000001', 'owner@demo.local',     'Demo Owner', 'owner',   'Owner'),
+  ('emeka',     '0d000000-0000-4000-8000-000000000002', 'emeka@demo.local',     'Emeka',      'manager', 'Farm supervisor'),
+  ('blessing',  '0d000000-0000-4000-8000-000000000003', 'blessing@demo.local',  'Blessing',   'worker',  'Harvest lead'),
+  ('tunde',     '0d000000-0000-4000-8000-000000000004', 'tunde@demo.local',     'Tunde',      'worker',  'Irrigation and ponds'),
+  ('grace',     '0d000000-0000-4000-8000-000000000005', 'grace@demo.local',     'Grace',      'worker',  'Poultry attendant'),
+  ('ibrahim',   '0d000000-0000-4000-8000-000000000006', 'ibrahim@demo.local',   'Ibrahim',    'worker',  'Drivers and sales'),
+  ('chioma',    '0d000000-0000-4000-8000-000000000007', 'chioma@demo.local',    'Chioma',     'worker',  'Animal health'),
+  ('newfarmer', '0d000000-0000-4000-8000-000000000008', 'newfarmer@demo.local', 'New Farmer', null,      null);
+
+insert into auth.users (
+  instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+  raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+  confirmation_token, recovery_token, email_change_token_new, email_change,
+  email_change_token_current, phone_change, phone_change_token, reauthentication_token
+)
+select
+  '00000000-0000-0000-0000-000000000000', p.id, 'authenticated', 'authenticated', p.email,
+  extensions.crypt('farm-demo-1', extensions.gen_salt('bf')), now(),
+  '{"provider":"email","providers":["email"]}', jsonb_build_object('full_name', p.full_name),
+  now(), now(), '', '', '', '', '', '', '', ''
+from seed_people p;
+
+insert into auth.identities (id, user_id, provider_id, provider, identity_data, last_sign_in_at, created_at, updated_at)
+select gen_random_uuid(), p.id, p.id::text, 'email',
+       jsonb_build_object('sub', p.id::text, 'email', p.email, 'email_verified', true),
+       now(), now(), now()
+from seed_people p;
+
+-- ---------------------------------------------------------------------------
+-- The farm and its people
+-- ---------------------------------------------------------------------------
+insert into public.farms (id, name, created_by)
+values ('fd000000-0000-4000-8000-000000000001', 'Demo Farm', '0d000000-0000-4000-8000-000000000001');
+
+insert into public.memberships (farm_id, user_id, role, job_title, created_by)
+select 'fd000000-0000-4000-8000-000000000001', p.id, p.role, p.job_title, '0d000000-0000-4000-8000-000000000001'
+from seed_people p where p.role is not null;
+
+-- ---------------------------------------------------------------------------
+-- Fields (mockup FIELDS)
+-- ---------------------------------------------------------------------------
+insert into public.fields (farm_id, name, crop, area_ha, stage, issue, created_by)
+select 'fd000000-0000-4000-8000-000000000001', v.name, v.crop, v.ha, v.stage::public.field_stage, v.issue,
+       '0d000000-0000-4000-8000-000000000001'
+from (values
+  ('A1', 'Maize',      4.2, 'growing',   null),
+  ('A2', 'Cassava',    6.0, 'growing',   null),
+  ('A3', 'Yam',        3.1, 'growing',   null),
+  ('B1', 'Tomato',     1.4, 'attention', 'Soil moisture is below target and leaf spots were reported.'),
+  ('B2', 'Pepper',     1.1, 'growing',   null),
+  ('B3', 'Plantain',   5.0, 'ready',     null),
+  ('C1', 'Maize',      3.8, 'ready',     null),
+  ('C2', 'Cover crop', 2.5, 'fallow',    null),
+  ('C3', 'Okra',       0.9, 'growing',   null),
+  ('D1', 'Cassava',    5.4, 'growing',   null),
+  ('D2', 'Cucumber',   0.8, 'attention', 'Drip line fault. The north rows are not getting water.'),
+  ('D3', null,         2.0, 'fallow',    null)
+) v (name, crop, ha, stage, issue);
+
+-- ---------------------------------------------------------------------------
+-- Livestock (mockup LIVE)
+-- ---------------------------------------------------------------------------
+insert into public.livestock_groups (farm_id, name, kind, head_count, status, notes, created_by)
+select 'fd000000-0000-4000-8000-000000000001', v.name, v.kind, v.n, v.status::public.livestock_status, v.notes,
+       '0d000000-0000-4000-8000-000000000001'
+from (values
+  ('Layer house 1',   'Layers',   1800, 'healthy',   'Lay rate 82%'),
+  ('Broiler batch 7', 'Broilers', 1200, 'watch',     'Day 28 of 42. Mortality 1.6%.'),
+  ('Goat pen G1',     'Goats',      64, 'healthy',   '6 kids due'),
+  ('Fish pond 1',     'Catfish',  3200, 'healthy',   'Avg 620 g'),
+  ('Fish pond 2',     'Catfish',  2800, 'attention', 'Avg 410 g. Mortality 2.1%. Check oxygen.')
+) v (name, kind, n, status, notes);
+
+-- ---------------------------------------------------------------------------
+-- Inventory (mockup INV). Stock on hand is built from the ledger: one
+-- delivery 15 days ago, then daily use, ending at the mockup's level.
+-- ---------------------------------------------------------------------------
+create temporary table seed_inv (name text, unit text, on_hand numeric, reorder numeric, per_day numeric, who text)
+;
+insert into seed_inv values
+  ('Layer mash',       '25 kg bags', 42,   50,   7.9, 'grace'),
+  ('Broiler feed',     '25 kg bags', 96,   40,   5.4, 'grace'),
+  ('Fish feed',        '15 kg bags', 38,   20,   5.5, 'tunde'),
+  ('NPK 15-15-15',     '50 kg bags', 22,   15,   0.6, 'blessing'),
+  ('Maize seed',       'kg',         120,  40,   2,   'blessing'),
+  ('Herbicide',        'litres',     14,   10,   0.4, 'blessing'),
+  ('Diesel',           'litres',     85,   100,  12,  'tunde'),
+  ('Poultry vaccines', 'doses',      2400, 1500, 40,  'chioma'),
+  ('Egg trays',        'pieces',     80,   100,  12,  'grace');
+
+insert into public.inventory_items (farm_id, name, unit, reorder_level, created_by)
+select 'fd000000-0000-4000-8000-000000000001', name, unit, reorder, '0d000000-0000-4000-8000-000000000002'
+from seed_inv;
+
+-- Delivery: enough to cover 14 days of use and finish at on_hand.
+insert into public.stock_movements (farm_id, item_id, kind, quantity, note, occurred_at, created_by)
+select i.farm_id, i.id, 'in', s.on_hand + s.per_day * 14, 'Delivery from supplier',
+       now() - interval '15 days', '0d000000-0000-4000-8000-000000000002'
+from seed_inv s
+join public.inventory_items i on i.farm_id = 'fd000000-0000-4000-8000-000000000001' and i.name = s.name;
+
+-- Daily use for the last 14 days.
+insert into public.stock_movements (farm_id, item_id, kind, quantity, note, occurred_at, created_by)
+select i.farm_id, i.id, 'out', s.per_day, 'Daily use',
+       date_trunc('day', now()) - make_interval(days => d) + interval '8 hours',
+       (select id from seed_people where key = s.who)
+from seed_inv s
+join public.inventory_items i on i.farm_id = 'fd000000-0000-4000-8000-000000000001' and i.name = s.name
+cross join generate_series(0, 13) d;
+
+-- ---------------------------------------------------------------------------
+-- Products (mockup PRODUCTS, prices in kobo)
+-- ---------------------------------------------------------------------------
+insert into public.products (farm_id, name, unit, unit_price_kobo, created_by)
+select 'fd000000-0000-4000-8000-000000000001', v.name, v.unit, v.naira * 100, '0d000000-0000-4000-8000-000000000001'
+from (values
+  ('Eggs',     'crate of 30', 4800),
+  ('Maize',    '100 kg bag',  62000),
+  ('Tomatoes', 'basket',      28000),
+  ('Cassava',  'tonne',       180000),
+  ('Plantain', 'bunch',       3500),
+  ('Catfish',  'kg',          3800),
+  ('Broilers', 'bird',        9500),
+  ('Yam',      'tuber',       1800)
+) v (name, unit, naira);
+
+-- ---------------------------------------------------------------------------
+-- Sales: the mockup's ten recent orders ...
+-- ---------------------------------------------------------------------------
+insert into public.sales (farm_id, product_id, customer_name, quantity, unit_price_kobo, status, sold_on, due_on, created_by)
+select p.farm_id, p.id, v.cust, v.qty, p.unit_price_kobo, v.status::public.sale_status,
+       current_date - v.days_ago, current_date - v.days_ago + v.terms,
+       (select id from seed_people where key = 'ibrahim')
+from (values
+  ('FreshLine Supermarket',  'Eggs',     120, 'paid',      0,  0),
+  ('Sunrise Hotel Catering', 'Catfish',  85,  'pending',   1,  7),
+  ('Okoro & Sons Traders',   'Maize',    40,  'delivered', 2,  0),
+  ('Ada''s Kitchen',         'Tomatoes', 14,  'pending',   3,  7),
+  ('Bright Mart',            'Plantain', 150, 'paid',      4,  0),
+  ('Pelican Foods Ltd',      'Cassava',  6,   'pending',   11, 7),   -- overdue
+  ('Mama Ngozi Foods',       'Broilers', 60,  'delivered', 6,  0),
+  ('Greenfield Schools',     'Eggs',     80,  'delivered', 8,  0),
+  ('Okoro & Sons Traders',   'Yam',      400, 'pending',   14, 7),   -- overdue
+  ('FreshLine Supermarket',  'Eggs',     100, 'delivered', 9,  0)
+) v (cust, product, qty, status, days_ago, terms)
+join public.products p on p.farm_id = 'fd000000-0000-4000-8000-000000000001' and p.name = v.product;
+
+-- ... plus a year of older history so the charts have something to show.
+-- Fixed random seed, so every reset produces the same numbers.
+-- (The whole file runs as one DO block because the CLI sends it as a batch.)
+perform setseed(0.42);
+with typical (name, max_qty) as (values
+  ('Eggs', 60), ('Maize', 10), ('Tomatoes', 8), ('Cassava', 2),
+  ('Plantain', 60), ('Catfish', 40), ('Broilers', 25), ('Yam', 150)
+), customers (i, name) as (values
+  (0, 'FreshLine Supermarket'), (1, 'Sunrise Hotel Catering'), (2, 'Okoro & Sons Traders'),
+  (3, 'Ada''s Kitchen'), (4, 'Bright Mart'), (5, 'Pelican Foods Ltd'),
+  (6, 'Mama Ngozi Foods'), (7, 'Greenfield Schools'), (8, null)
+), draws as (
+  select d, p.id as product_id, p.unit_price_kobo, t.max_qty,
+         random() as r_sell, random() as r_qty, random() as r_cust, random() as r_status
+  from generate_series(15, 365) d
+  cross join public.products p
+  join typical t on t.name = p.name
+  where p.farm_id = 'fd000000-0000-4000-8000-000000000001'
+)
+insert into public.sales (farm_id, product_id, customer_name, quantity, unit_price_kobo, status, sold_on, created_by)
+select 'fd000000-0000-4000-8000-000000000001', product_id,
+       (select name from customers where i = floor(r_cust * 9)::int),
+       greatest(1, round(r_qty * max_qty)), unit_price_kobo,
+       case when r_status < 0.5 then 'paid' else 'delivered' end::public.sale_status,
+       current_date - d, (select id from seed_people where key = 'ibrahim')
+from draws
+-- About one sale per product every eight days, busier around the harvest months.
+where r_sell < 0.12 * (1 + 0.25 * sin(2 * pi() * d / 365.0));
+
+-- ---------------------------------------------------------------------------
+-- Expenses: the mockup's ten recent ones, plus regular older spending.
+-- ---------------------------------------------------------------------------
+insert into public.expenses (farm_id, category, description, amount_kobo, spent_on, created_by)
+select 'fd000000-0000-4000-8000-000000000001', v.cat, v.what, v.naira * 100, current_date - v.days_ago,
+       '0d000000-0000-4000-8000-000000000002'
+from (values
+  (0,  'Feed',                   'Layer mash, 60 bags',        312000),
+  (1,  'Fuel and power',         'Diesel for generator',       86000),
+  (2,  'Labour',                 'Weekly wages, field crew',   240000),
+  (3,  'Vet and health',         'Vaccines and dewormer',      64000),
+  (5,  'Seed and agrochemicals', 'NPK fertiliser, 20 bags',    168000),
+  (6,  'Transport',              'Delivery van and fuel',      54000),
+  (8,  'Feed',                   'Fish feed, 30 bags',         225000),
+  (9,  'Labour',                 'Weekly wages, farm hands',   240000),
+  (12, 'Seed and agrochemicals', 'Herbicide, 10 litres',       47000),
+  (14, 'Fuel and power',         'Pump servicing and diesel',  73000)
+) v (days_ago, cat, what, naira);
+
+insert into public.expenses (farm_id, category, description, amount_kobo, spent_on, created_by)
+select 'fd000000-0000-4000-8000-000000000001', v.cat, v.what,
+       round(v.naira * (0.85 + 0.3 * random())) * 100, current_date - d,
+       '0d000000-0000-4000-8000-000000000002'
+from generate_series(15, 365) d
+join (values
+  (7,  0, 'Labour',                 'Weekly wages',             240000),
+  (5,  1, 'Feed',                   'Feed delivery',            250000),
+  (7,  3, 'Fuel and power',         'Diesel',                   80000),
+  (14, 4, 'Vet and health',         'Vet supplies',             60000),
+  (30, 9, 'Seed and agrochemicals', 'Fertiliser and chemicals', 160000),
+  (7,  5, 'Transport',              'Deliveries',               50000)
+) v (every_days, offset_days, cat, what, naira) on d % v.every_days = v.offset_days;
+
+-- ---------------------------------------------------------------------------
+-- Tasks (mockup S.tasks). Times are farm-local (Africa/Lagos).
+-- ---------------------------------------------------------------------------
+insert into public.tasks (farm_id, title, assigned_to, field_id, livestock_group_id, due_at, priority, done_at, done_by, created_by)
+select 'fd000000-0000-4000-8000-000000000001', v.title, w.id,
+       (select id from public.fields where farm_id = 'fd000000-0000-4000-8000-000000000001' and name = v.field),
+       (select id from public.livestock_groups where farm_id = 'fd000000-0000-4000-8000-000000000001' and name = v.herd),
+       ((current_date + v.in_days) + v.at) at time zone 'Africa/Lagos',
+       v.priority::public.task_priority,
+       case when v.done then now() - interval '1 hour' end,
+       case when v.done then w.id end,
+       '0d000000-0000-4000-8000-000000000002'
+from (values
+  ('Irrigate block B1 (tomato)',            'emeka',    'B1', null,              0, time '09:00', 'high',   true),
+  ('Harvest plantain in block B3',          'blessing', 'B3', null,              0, time '11:00', 'high',   false),
+  ('Repair drip line in D2',                'tunde',    'D2', null,              0, time '12:00', 'high',   false),
+  ('Collect and crate eggs, layer house 1', 'grace',    null, 'Layer house 1',   0, time '14:00', 'medium', true),
+  ('Spray fungicide on tomato rows',        'ibrahim',  'B1', null,              0, time '15:00', 'high',   false),
+  ('Deliver order to Sunrise Hotel',        'ibrahim',  null, null,              0, time '16:00', 'medium', false),
+  ('Newcastle booster, broiler batch 7',    'chioma',   null, 'Broiler batch 7', 3, time '09:00', 'medium', false),
+  ('Weigh catfish sample, pond 2',          'tunde',    null, 'Fish pond 2',     1, time '10:00', 'low',    false)
+) v (title, who, field, herd, in_days, at, priority, done)
+join seed_people w on w.key = v.who;
+
+drop table seed_people, seed_inv;
+
+end
+$seed$;

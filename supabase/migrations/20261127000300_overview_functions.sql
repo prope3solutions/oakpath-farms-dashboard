@@ -234,13 +234,13 @@ as $$
     where f.farm_id = p_farm and f.deleted_at is null and f.stage = 'attention'
     union all
     select 'warn', format('Field %s is ready to harvest', f.name),
-           concat_ws(', ', f.crop, case when f.area_ha is not null then f.area_ha || ' ha' end),
+           concat_ws(', ', f.crop, case when f.area_ha is not null then trim_scale(f.area_ha) || ' ha' end),
            'fields', f.id
     from public.fields f
     where f.farm_id = p_farm and f.deleted_at is null and f.stage = 'ready'
     union all
     select 'bad', format('%s is low', l.name),
-           format('%s %s left%s', trim(trailing '.' from trim(trailing '0' from l.on_hand::text)), l.unit,
+           format('%s %s left%s', trim_scale(l.on_hand), l.unit,
                   case when l.days_left is not null then format(', about %s days', l.days_left) else '' end),
            'inventory', l.item_id
     from public.low_stock_alerts(p_farm) l
