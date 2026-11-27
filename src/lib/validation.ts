@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { FARM_TYPES, NG_STATES, TEAM_SIZES } from "@/lib/farm-request";
 
 // Shared between the browser (instant feedback) and the server (the real check).
 
@@ -16,9 +17,6 @@ export const signupSchema = z.object({
   password: passwordSchema,
 });
 
-export const farmNameSchema = z.object({
-  name: z.string().trim().min(1, "Enter the farm's name.").max(120),
-});
 
 /** Only follow same-site paths after sign-in, never another website. */
 export function safeNext(next: unknown): string | null {
@@ -208,4 +206,27 @@ export const farmSettingsSchema = z.object({
   colorPrimary: hexColour.refine((s) => s === "" || contrastWithWhite(s) >= 4.5, "This colour is too light for white text. Pick a darker one."),
   colorAccent: hexColour,
   timezone: z.enum(TIMEZONES),
+});
+
+// ---------------------------------------------------------------------------
+// Public "Book a demo" form
+// ---------------------------------------------------------------------------
+export const farmRequestSchema = z.object({
+  fullName: z.string().trim().min(2, "Enter your name.").max(120),
+  farmName: z.string().trim().min(2, "Enter your farm's name.").max(120),
+  email: z.string().trim().toLowerCase().email("Enter a valid email address.").max(254),
+  phone: z
+    .string()
+    .trim()
+    .max(30)
+    .refine((s) => s.replace(/\D/g, "").length >= 7, "Enter a phone number we can reach you on."),
+  state: z.enum(NG_STATES, { error: "Choose your state." }),
+  city: z.string().trim().max(80),
+  farmTypes: z.array(z.enum(FARM_TYPES)).min(1, "Pick at least one.").max(12),
+  teamSize: z.union([z.enum(TEAM_SIZES), z.literal("")]),
+  colorPrimary: hexColour.refine((s) => s === "" || contrastWithWhite(s) >= 4.5, "This colour is too light for white text. Pick a darker one."),
+  colorAccent: hexColour,
+  contactVia: z.enum(["whatsapp", "phone", "email"]),
+  bestTime: z.string().trim().max(80),
+  message: z.string().trim().max(1000, "Keep it under 1,000 characters."),
 });
