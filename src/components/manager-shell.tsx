@@ -1,6 +1,7 @@
-import { ClipboardPen, Egg, LayoutGrid, Leaf, Menu, Package, Receipt, Settings, Users, Wallet } from "lucide-react";
+import { ClipboardPen, Egg, LayoutGrid, Leaf, Package, Receipt, Settings, Users, Wallet } from "lucide-react";
 import { signOutAction } from "@/app/(auth)/actions";
 import { FarmBrand } from "@/components/farm-brand";
+import { MobileMenu } from "@/components/mobile-menu";
 import { NavLink } from "@/components/nav-link";
 import type { FarmContext } from "@/lib/farm";
 
@@ -72,23 +73,15 @@ export function ManagerShell({ ctx, counts, children }: { ctx: FarmContext; coun
         </div>
       </aside>
 
-      {/* Phones and tablets: top bar with a drop-down menu (works without JavaScript). */}
-      <header className="sticky top-0 z-30 bg-sidebar px-4 py-3 lg:hidden">
-        <details className="group">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
-            <FarmBrand farm={ctx.farm} size={36} />
-            <span className="relative grid size-11 shrink-0 place-items-center rounded-xl bg-sidebar-accent text-white" aria-label="Menu">
-              <Menu className="size-5" />
-              {attention ? (
-                <span className="absolute -top-1 -right-1 min-w-[19px] rounded-full bg-sun px-1 text-center text-[11px] font-bold text-[#3a2900]">{attention}</span>
-              ) : null}
-            </span>
-          </summary>
-          <div className="mt-3 grid max-h-[calc(100dvh-80px)] gap-4 overflow-y-auto border-t border-sidebar-border pt-3 pb-1">
-            <Nav ctx={ctx} counts={counts} />
+      {/* Phones and tablets: top bar; the menu slides in from the left over the page. */}
+      <header className="sticky top-0 z-30 flex items-center justify-between gap-3 bg-sidebar px-4 py-3 lg:hidden">
+        <FarmBrand farm={ctx.farm} size={36} />
+        <MobileMenu badge={attention} brand={<FarmBrand farm={ctx.farm} size={36} />}>
+          <Nav ctx={ctx} counts={counts} />
+          <div className="mt-auto">
             <Account ctx={ctx} />
           </div>
-        </details>
+        </MobileMenu>
       </header>
 
       <div className="min-w-0">{children}</div>
