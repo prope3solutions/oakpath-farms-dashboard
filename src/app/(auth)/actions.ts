@@ -1,9 +1,9 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { getSessionUser, requireUser, signInWithPassword, signOut, signUpWithPassword } from "@/lib/auth";
+import { getSessionUser, signInWithPassword, signOut, signUpWithPassword } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { type ActionResult, farmNameSchema, loginSchema, safeNext, signupSchema } from "@/lib/validation";
+import { type ActionResult, loginSchema, safeNext, signupSchema } from "@/lib/validation";
 
 export async function loginAction(input: unknown, next?: string): Promise<ActionResult> {
   const parsed = loginSchema.safeParse(input);
@@ -11,28 +11,6 @@ export async function loginAction(input: unknown, next?: string): Promise<Action
   const result = await signInWithPassword(parsed.data.email, parsed.data.password);
   if (!result.ok) return result;
   redirect(safeNext(next) ?? "/");
-}
-
-/** Owner sign-up. They create their farm on the next screen. */
-export async function signupAction(input: unknown): Promise<ActionResult> {
-  const parsed = signupSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, error: "Check the details and try again." };
-  const result = await signUpWithPassword({ ...parsed.data, next: "/setup" });
-  if (!result.ok) return result;
-  if (result.needsEmailConfirmation) {
-    return { ok: true, message: `We sent a link to ${parsed.data.email}. Open it to finish signing up.` };
-  }
-  redirect("/setup");
-}
-
-export async function createFarmAction(input: unknown): Promise<ActionResult> {
-  await requireUser("/setup");
-  const parsed = farmNameSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, error: "Enter the farm's name." };
-  const supabase = await createClient();
-  const { error } = await supabase.rpc("create_farm", { p_name: parsed.data.name });
-  if (error) return { ok: false, error: "Could not create the farm. Please try again." };
-  redirect("/overview");
 }
 
 /** Invited staff: create a login with the invited email, then join. */

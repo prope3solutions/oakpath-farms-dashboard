@@ -4,7 +4,7 @@ import { AuthShell } from "@/components/auth-shell";
 import { getSessionUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { signOutAction, signupFromInviteAction } from "../../actions";
-import { SignupForm } from "../../signup/signup-form";
+import { SignupForm } from "./signup-form";
 import { JoinButton } from "./join-button";
 
 export const metadata: Metadata = { title: "Join your farm" };
@@ -20,8 +20,8 @@ export default async function InvitePage({ params }: PageProps<"/invite/[token]"
 
   if (!invite || !invite.is_open) {
     return (
-      <AuthShell title="This link has expired" intro="Invite links work once and last 14 days.">
-        <p>Ask the farm owner to send you a new invite.</p>
+      <AuthShell title="This link has expired" intro="Invite links work once and expire after a while.">
+        <p>Ask whoever sent it for a new link.</p>
         <p className="mt-4">
           Already joined?{" "}
           <Link href="/login" className="font-semibold text-forest underline underline-offset-4">
@@ -32,7 +32,13 @@ export default async function InvitePage({ params }: PageProps<"/invite/[token]"
     );
   }
 
-  const intro = (
+  const isOwner = invite.role === "owner";
+  const title = isOwner ? "Your farm is ready" : "Join your farm";
+  const intro = isOwner ? (
+    <>
+      <b className="text-foreground">{invite.farm_name}</b> is set up. Choose a password to sign in as its owner.
+    </>
+  ) : (
     <>
       You have been invited to <b className="text-foreground">{invite.farm_name}</b> as {ROLE_LABEL[invite.role]}.
     </>
@@ -41,7 +47,7 @@ export default async function InvitePage({ params }: PageProps<"/invite/[token]"
 
   if (user && user.email.toLowerCase() === invite.email.toLowerCase()) {
     return (
-      <AuthShell title="Join your farm" intro={intro}>
+      <AuthShell title={title} intro={intro}>
         <JoinButton token={token} />
       </AuthShell>
     );
@@ -61,8 +67,12 @@ export default async function InvitePage({ params }: PageProps<"/invite/[token]"
   }
 
   return (
-    <AuthShell title="Join your farm" intro={intro}>
-      <SignupForm action={signupFromInviteAction.bind(null, token)} lockedEmail={invite.email} submitLabel="Create login and join" />
+    <AuthShell title={title} intro={intro}>
+      <SignupForm
+        action={signupFromInviteAction.bind(null, token)}
+        lockedEmail={invite.email}
+        submitLabel={isOwner ? "Create my account" : "Create login and join"}
+      />
       <p className="mt-6 text-center text-sm text-muted-foreground">
         Already have a login?{" "}
         <Link

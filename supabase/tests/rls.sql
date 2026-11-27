@@ -288,10 +288,58 @@ select pg_temp.refused($$select public.accept_invite('50000000-0000-0000-0000-00
 -- ---------------------------------------------------------------------------
 \echo '--- Creating a farm'
 :as_WB
-select pg_temp.ok(public.create_farm('Second Farm') is not null, 'Any signed-in user can create a farm');
-select pg_temp.ok((select role from public.memberships m join public.farms f on f.id = m.farm_id where f.name = 'Second Farm') = 'owner',
-  'They become its owner');
+select pg_temp.refused($$select public.create_farm('Second Farm')$$, 'Ordinary users cannot create a farm themselves');
 select pg_temp.refused($$insert into public.farms (name) values ('Sneaky')$$, 'Farms cannot be inserted directly');
+
+-- ---------------------------------------------------------------------------
+-- 8. Farm requests (public "Book a demo") and platform admins
+-- ---------------------------------------------------------------------------
+\echo '--- Farm requests'
+:as_postgres
+insert into public.profiles (id, email, full_name) values
+  ('00000000-0000-0000-0000-0000000000d1', 'admin@test.local', 'Platform Admin'),
+  ('00000000-0000-0000-0000-0000000000d2', 'Farmer@Test.local', 'New Farmer');
+insert into public.platform_admins (user_id) values ('00000000-0000-0000-0000-0000000000d1');
+\set as_ADM 'reset role; set local role authenticated; set local request.jwt.claims to ''{"sub":"00000000-0000-0000-0000-0000000000d1"}'';'
+\set as_FRM 'reset role; set local role authenticated; set local request.jwt.claims to ''{"sub":"00000000-0000-0000-0000-0000000000d2"}'';'
+
+:as_anon
+select public.request_farm('New Farmer', 'Green Acres', 'farmer@test.local', '08030000000', 'Rivers', 'Port Harcourt',
+  array['Poultry (layers)', 'Fish'], '6 to 15', '#1E4D2B', '#F2C94C', 'whatsapp', 'Mornings', 'Eggs and feed');
+select public.request_farm('New Farmer', 'Green Acres Farm', 'FARMER@test.local', '08030000000', 'Rivers', '',
+  array['Fish'], '', '#1E4D2B', '#F2C94C', 'phone', '', '');
+select pg_temp.refused($$select * from public.farm_requests$$, 'Visitors can send a request but not read any');
+select pg_temp.refused($$insert into public.farm_requests (full_name, farm_name, email, phone, state) values ('x','x','x@x.co','0800000000','x')$$,
+  'Requests cannot be inserted directly');
+
+:as_OA
+select pg_temp.ok((select count(*) from public.farm_requests) = 0, 'Farm owners cannot see requests');
+select pg_temp.refused($$select public.approve_farm_request((select id from public.farm_requests limit 1))$$,
+  'Farm owners cannot approve requests');
+select pg_temp.refused($$insert into public.invites (farm_id, email, role) values ('f0000000-0000-0000-0000-00000000000a', 'x@test.local', 'owner')$$,
+  'Owners cannot invite another owner');
+select pg_temp.refused($$select public.create_farm('Mine')$$, 'Owners cannot create more farms themselves');
+
+:as_ADM
+select pg_temp.ok((select count(*) from public.farm_requests where email = 'farmer@test.local') = 1, 'The same email twice keeps one request');
+select pg_temp.ok((select farm_name from public.farm_requests where email = 'farmer@test.local') = 'Green Acres Farm', 'The second send updates it');
+select pg_temp.ok((select count(*) from public.farms) = 0, 'Admins do not see farms they are not in');
+select set_config('test.token', public.approve_farm_request((select id from public.farm_requests where email = 'farmer@test.local'))::text, true);
+select pg_temp.ok((select status from public.farm_requests where email = 'farmer@test.local') = 'approved', 'An admin approves the request');
+select pg_temp.ok(public.approve_farm_request((select id from public.farm_requests where email = 'farmer@test.local')) = current_setting('test.token')::uuid,
+  'Approving again gives the same link');
+
+:as_anon
+select pg_temp.ok((select role from public.get_invite(current_setting('test.token')::uuid)) = 'owner',
+  'The link is an owner invite for the new farm');
+
+:as_FRM
+select public.accept_invite(current_setting('test.token')::uuid);
+select pg_temp.ok((select f.name from public.farms f) = 'Green Acres Farm', 'The farmer joins and sees their farm');
+select pg_temp.ok((select color_primary from public.farms) = '#1E4D2B', 'The farm has the colours they asked for');
+select pg_temp.ok((select role from public.memberships where user_id = '00000000-0000-0000-0000-0000000000d2') = 'owner',
+  'They are its owner');
+select pg_temp.ok((select count(*) from public.farm_requests) = 0, 'The farmer cannot read the requests table');
 
 \echo ''
 \echo 'All RLS checks passed.'

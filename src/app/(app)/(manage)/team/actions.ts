@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import type { Result } from "@/components/manage/action-button";
 import { requireFarm } from "@/lib/farm";
+import { inviteLink } from "@/lib/invite-link";
 import { zonedToUtc } from "@/lib/periods";
 import { createClient } from "@/lib/supabase/server";
 import { inviteSchema, taskSchema } from "@/lib/validation";
@@ -15,11 +16,6 @@ const refresh = () => {
   revalidatePath("/livestock");
   revalidatePath("/fields", "layout");
 };
-
-function inviteLink(token: string) {
-  const site = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
-  return `${site.replace(/\/$/, "")}/invite/${token}`;
-}
 
 // ---------------------------------------------------------------------------
 // Staff (owner only; RLS enforces this too)

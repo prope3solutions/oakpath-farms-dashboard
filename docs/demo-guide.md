@@ -25,6 +25,7 @@ Every demo login uses the password **farm-demo-1**.
 | Manager (Amaka) | `manager@demo.local` | Overview |
 | Staff (Musa) | `staff@demo.local` | Worker home, with 3 tasks for today |
 | Owner | `owner@demo.local` | Overview. Can also invite staff, change roles and edit farm settings |
+| Platform admin (you) | `admin@demo.local` | Farm requests (`/admin`) |
 
 The seed also has the mockup's people: Emeka (manager), and Grace, Tunde, Blessing, Ibrahim and Chioma (staff). Their emails are their first name followed by `@demo.local`.
 
@@ -65,6 +66,16 @@ Points to make:
 Sign in as `owner@demo.local`:
 - **Team and tasks:** invite someone (you get a link to send on WhatsApp), change a role, remove someone.
 - **Farm settings:** change the name, logo and colours. Try the logo address `/brand/logo-mark.png`. The whole app re-colours for everyone.
+
+## New farmer demo (about 3 minutes)
+
+Shows how a new farm gets onto the platform.
+
+1. Signed out, open http://localhost:3000. Walk through the landing page, then tap **Book a demo**.
+2. Fill in the form: pick a few farm types and a colour pair (the preview shows the farm name in those colours). Send it.
+3. In another browser (or after signing out), sign in as `admin@demo.local`. The request is at the top of **Farm requests**, next to two sample requests.
+4. Tap **Approve and create farm**. Copy the link (or tap WhatsApp to send it to the farmer's number).
+5. Open the link signed out. It says "Your farm is ready". Choose a name and password. The farmer lands on their own empty farm, in their colours.
 
 ## Not in the demo yet
 

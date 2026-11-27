@@ -31,9 +31,25 @@ For the local stack, `npm run db:start` prints the API URL and publishable key t
 
 The dev seed (`supabase/seed.sql`) loads only into the **local** database. Never run it against a shared or production project.
 
+## How farms join
+
+There is no public sign-up. The public site (`/`) has **Book a demo** (`/demo`) and **Partner login** (`/login`).
+
+1. A farmer fills in Book a demo: their details, farm type, staff size and brand colours.
+2. A platform admin opens `/admin`, reviews the request and taps **Approve and create farm**. This creates the farm with the requested name and colours, and gives an owner link to send on WhatsApp or by email.
+3. The farmer opens the link, chooses a password and lands in their farm as owner.
+4. The owner invites their own staff from Team and tasks.
+
+To make yourself a platform admin on a shared project, sign up through any invite link (or create the user in the Supabase dashboard), then run once in the SQL editor:
+
+```sql
+insert into public.platform_admins (user_id)
+select id from public.profiles where lower(email) = lower('you@example.com');
+```
+
 ## Demo
 
-To show the app to a manager or staff, see [docs/demo-guide.md](docs/demo-guide.md). Demo logins (password `farm-demo-1`): `manager@demo.local`, `staff@demo.local`, `owner@demo.local`. They exist only in the local database.
+To show the app to a manager or staff, see [docs/demo-guide.md](docs/demo-guide.md). Demo logins (password `farm-demo-1`): `manager@demo.local`, `staff@demo.local`, `owner@demo.local`, and `admin@demo.local` (platform admin, reviews farm requests). They exist only in the local database.
 
 ## Checks
 

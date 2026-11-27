@@ -110,6 +110,100 @@ export type Database = {
           },
         ]
       }
+      farm_requests: {
+        Row: {
+          best_time: string | null
+          city: string | null
+          color_accent: string | null
+          color_primary: string | null
+          contact_via: string | null
+          created_at: string
+          deleted_at: string | null
+          email: string
+          farm_id: string | null
+          farm_name: string
+          farm_types: string[]
+          full_name: string
+          id: string
+          invite_id: string | null
+          message: string | null
+          phone: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          state: string
+          status: Database["public"]["Enums"]["farm_request_status"]
+          team_size: string | null
+        }
+        Insert: {
+          best_time?: string | null
+          city?: string | null
+          color_accent?: string | null
+          color_primary?: string | null
+          contact_via?: string | null
+          created_at?: string
+          deleted_at?: string | null
+          email: string
+          farm_id?: string | null
+          farm_name: string
+          farm_types?: string[]
+          full_name: string
+          id?: string
+          invite_id?: string | null
+          message?: string | null
+          phone: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          state: string
+          status?: Database["public"]["Enums"]["farm_request_status"]
+          team_size?: string | null
+        }
+        Update: {
+          best_time?: string | null
+          city?: string | null
+          color_accent?: string | null
+          color_primary?: string | null
+          contact_via?: string | null
+          created_at?: string
+          deleted_at?: string | null
+          email?: string
+          farm_id?: string | null
+          farm_name?: string
+          farm_types?: string[]
+          full_name?: string
+          id?: string
+          invite_id?: string | null
+          message?: string | null
+          phone?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          state?: string
+          status?: Database["public"]["Enums"]["farm_request_status"]
+          team_size?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "farm_requests_farm_id_fkey"
+            columns: ["farm_id"]
+            isOneToOne: false
+            referencedRelation: "farms"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "farm_requests_invite_id_fkey"
+            columns: ["invite_id"]
+            isOneToOne: false
+            referencedRelation: "invites"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "farm_requests_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       farms: {
         Row: {
           color_accent: string | null
@@ -441,6 +535,29 @@ export type Database = {
           },
         ]
       }
+      platform_admins: {
+        Row: {
+          created_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "platform_admins_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       products: {
         Row: {
           created_at: string
@@ -739,13 +856,24 @@ export type Database = {
     }
     Functions: {
       accept_invite: { Args: { p_token: string }; Returns: string }
+      approve_farm_request: { Args: { p_request: string }; Returns: string }
       create_farm: { Args: { p_name: string }; Returns: string }
+      decline_farm_request: { Args: { p_request: string }; Returns: undefined }
       expenses_by_category: {
         Args: { p_farm: string; p_from: string; p_to: string }
         Returns: {
           category: string
           entries: number
           total_kobo: number
+        }[]
+      }
+      farm_request_invites: {
+        Args: never
+        Returns: {
+          accepted: boolean
+          expires_at: string
+          request_id: string
+          token: string
         }[]
       }
       field_summary: {
@@ -834,6 +962,24 @@ export type Database = {
           unpaid_kobo: number
         }[]
       }
+      request_farm: {
+        Args: {
+          p_best_time: string
+          p_city: string
+          p_color_accent: string
+          p_color_primary: string
+          p_contact_via: string
+          p_email: string
+          p_farm_name: string
+          p_farm_types: string[]
+          p_full_name: string
+          p_message: string
+          p_phone: string
+          p_state: string
+          p_team_size: string
+        }
+        Returns: undefined
+      }
       revenue_by_product: {
         Args: { p_farm: string; p_from: string; p_to: string }
         Returns: {
@@ -880,6 +1026,7 @@ export type Database = {
     }
     Enums: {
       audit_action: "update" | "delete" | "restore" | "hard_delete"
+      farm_request_status: "new" | "approved" | "declined"
       farm_role: "owner" | "manager" | "worker"
       field_stage: "growing" | "ready" | "fallow" | "attention"
       livestock_status: "healthy" | "watch" | "attention"
@@ -1014,6 +1161,7 @@ export const Constants = {
   public: {
     Enums: {
       audit_action: ["update", "delete", "restore", "hard_delete"],
+      farm_request_status: ["new", "approved", "declined"],
       farm_role: ["owner", "manager", "worker"],
       field_stage: ["growing", "ready", "fallow", "attention"],
       livestock_status: ["healthy", "watch", "attention"],

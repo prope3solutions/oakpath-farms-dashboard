@@ -93,3 +93,10 @@ export function farmThemeStyle(farm: FarmContext["farm"]): React.CSSProperties {
   if (farm.colorAccent) style["--brand-accent"] = farm.colorAccent;
   return style as React.CSSProperties;
 }
+
+/** True when the signed-in user runs the platform (reviews farm requests). */
+export async function isPlatformAdmin(userId: string): Promise<boolean> {
+  const supabase = await createClient();
+  const { data } = await supabase.from("platform_admins").select("user_id").eq("user_id", userId).maybeSingle();
+  return Boolean(data);
+}

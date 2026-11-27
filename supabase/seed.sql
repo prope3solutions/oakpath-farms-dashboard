@@ -10,9 +10,10 @@
 --   grace@demo.local     worker   (Poultry attendant)
 --   tunde@demo.local     worker   (Irrigation and ponds)
 --   blessing@ / ibrahim@ / chioma@demo.local   workers
---   newfarmer@demo.local signed up, no farm yet (to try "create a farm")
+--   newfarmer@demo.local has a login but no farm yet
 --   manager@demo.local   manager  (for demos)
 --   staff@demo.local     worker   (for demos; has tasks today)
+--   admin@demo.local     platform admin (reviews farm requests at /admin)
 
 do $seed$
 begin
@@ -36,7 +37,9 @@ insert into seed_people values
   ('newfarmer', '0d000000-0000-4000-8000-000000000008', 'newfarmer@demo.local', 'New Farmer', null,      null),
   -- Easy-to-remember logins for demos (see docs/demo-guide.md).
   ('manager',   '0d000000-0000-4000-8000-000000000009', 'manager@demo.local',   'Amaka (demo manager)', 'manager', 'Farm manager'),
-  ('staff',     '0d000000-0000-4000-8000-00000000000a', 'staff@demo.local',     'Musa (demo staff)',    'worker',  'Farm hand');
+  ('staff',     '0d000000-0000-4000-8000-00000000000a', 'staff@demo.local',     'Musa (demo staff)',    'worker',  'Farm hand'),
+  -- Platform admin: reviews "Book a demo" requests at /admin. Not in any farm.
+  ('admin',     '0d000000-0000-4000-8000-00000000000b', 'admin@demo.local',     'Platform Admin',       null,      null);
 
 insert into auth.users (
   instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -278,6 +281,21 @@ from public.fields fl
 cross join (values ('Weeding completed', 2), ('NPK fertiliser applied', 7), ('Soil sample taken', 15)) v (title, ago)
 join seed_people w on w.key = 'emeka'
 where fl.farm_id = 'fd000000-0000-4000-8000-000000000001' and fl.stage <> 'fallow';
+
+-- ---------------------------------------------------------------------------
+-- Platform admin and two "Book a demo" requests waiting at /admin
+-- ---------------------------------------------------------------------------
+insert into public.platform_admins (user_id) values ('0d000000-0000-4000-8000-00000000000b');
+
+insert into public.farm_requests (full_name, farm_name, email, phone, state, city, farm_types, team_size,
+  color_primary, color_accent, contact_via, best_time, message, created_at)
+values
+  ('Chinedu Okafor', 'Riverside Poultry', 'chinedu@demo.local', '0803 000 1111', 'Rivers', 'Port Harcourt',
+   array['Poultry (layers)', 'Poultry (broilers)'], '6 to 15', '#7A2E0E', '#F2B33D', 'whatsapp', 'Weekdays after 4pm',
+   'Feed is our biggest cost and I cannot tell where it goes. Also want to track vaccinations.', now() - interval '3 hours'),
+  ('Halima Bello', 'Bello Fish & Crops', 'halima@demo.local', '0805 000 2222', 'Kaduna', 'Zaria',
+   array['Fish (catfish)', 'Crops'], '2 to 5', null, null, 'phone', null,
+   null, now() - interval '1 day');
 
 drop table seed_people, seed_inv;
 
