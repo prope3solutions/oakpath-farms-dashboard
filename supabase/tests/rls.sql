@@ -138,6 +138,10 @@ select pg_temp.ok((select count(*) from public.stock_levels('f0000000-0000-0000-
 select pg_temp.ok((select count(*) from public.period_totals('f0000000-0000-0000-0000-00000000000a', '2000-01-01', '2100-01-01')) = 0, 'OB gets no farm A totals');
 select pg_temp.ok((select count(*) from public.monthly_totals('f0000000-0000-0000-0000-00000000000a')) = 0, 'OB gets no farm A monthly totals');
 select pg_temp.ok((select count(*) from public.overview_alerts('f0000000-0000-0000-0000-00000000000a')) = 0, 'OB gets no farm A alerts');
+select pg_temp.ok((select count(*) from public.nav_counts('f0000000-0000-0000-0000-00000000000a')) = 0, 'OB gets no farm A nav counts');
+select pg_temp.ok((select count(*) from public.sales_summary('f0000000-0000-0000-0000-00000000000a', '2000-01-01', '2100-01-01')) = 0, 'OB gets no farm A sales summary');
+select pg_temp.ok((select count(*) from public.expenses_by_category('f0000000-0000-0000-0000-00000000000a', '2000-01-01', '2100-01-01')) = 0, 'OB gets no farm A expense categories');
+select pg_temp.ok((select count(*) from public.field_summary('f0000000-0000-0000-0000-00000000000a')) = 0, 'OB gets no farm A field summary');
 select pg_temp.ok((select count(*) from public.stock_movements) = 1, 'OB sees exactly farm B''s one movement');
 
 select pg_temp.refused($$insert into public.stock_movements (farm_id, item_id, kind, quantity)
@@ -179,6 +183,10 @@ select pg_temp.ok((select on_hand from public.stock_levels('f0000000-0000-0000-0
 select pg_temp.ok((select is_low from public.stock_levels('f0000000-0000-0000-0000-00000000000a')), 'Layer mash is flagged low (42 <= 50)');
 select pg_temp.ok((select count(*) from public.period_totals('f0000000-0000-0000-0000-00000000000a', '2000-01-01', '2100-01-01')) = 0,
   'WA cannot see farm money totals');
+select pg_temp.ok((select count(*) from public.sales_summary('f0000000-0000-0000-0000-00000000000a', '2000-01-01', '2100-01-01')) = 0,
+  'WA cannot see the sales summary');
+select pg_temp.ok((select count(*) from public.expenses_by_category('f0000000-0000-0000-0000-00000000000a', '2000-01-01', '2100-01-01')) = 0,
+  'WA cannot see expense categories');
 
 insert into public.stock_movements (farm_id, item_id, kind, quantity, note)
   values ('f0000000-0000-0000-0000-00000000000a', '10000000-0000-0000-0000-00000000000a', 'out', 7, 'Morning feed');

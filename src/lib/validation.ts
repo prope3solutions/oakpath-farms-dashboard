@@ -120,3 +120,18 @@ export const newProductSchema = z.object({
   unit: z.string().trim().min(1, "Enter how it is sold, like crate or kg.").max(40),
   price: nairaField,
 });
+
+// ---------------------------------------------------------------------------
+// Owner / manager edits
+// ---------------------------------------------------------------------------
+
+/** A count of what is physically there; 0 is allowed. */
+export const stockCountSchema = z.object({
+  counted: z
+    .string()
+    .trim()
+    .min(1, "Enter how many you counted.")
+    .regex(/^\d+(\.\d{1,3})?$/, "Enter a number, like 40 or 12.5.")
+    .transform(Number),
+  note: z.string().trim().max(500).optional(),
+});

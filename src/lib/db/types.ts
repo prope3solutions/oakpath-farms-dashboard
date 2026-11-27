@@ -740,6 +740,24 @@ export type Database = {
     Functions: {
       accept_invite: { Args: { p_token: string }; Returns: string }
       create_farm: { Args: { p_name: string }; Returns: string }
+      expenses_by_category: {
+        Args: { p_farm: string; p_from: string; p_to: string }
+        Returns: {
+          category: string
+          entries: number
+          total_kobo: number
+        }[]
+      }
+      field_summary: {
+        Args: { p_farm: string }
+        Returns: {
+          attention_count: number
+          field_count: number
+          ready_ha: number
+          total_ha: number
+          under_crop_ha: number
+        }[]
+      }
       get_invite: {
         Args: { p_token: string }
         Returns: {
@@ -787,6 +805,15 @@ export type Database = {
           revenue_kobo: number
         }[]
       }
+      nav_counts: {
+        Args: { p_farm: string }
+        Returns: {
+          fields_attention: number
+          low_stock: number
+          open_tasks: number
+          overdue_sales: number
+        }[]
+      }
       overview_alerts: {
         Args: { p_farm: string }
         Returns: {
@@ -815,6 +842,16 @@ export type Database = {
           quantity: number
           revenue_kobo: number
           unit: string
+        }[]
+      }
+      sales_summary: {
+        Args: { p_farm: string; p_from: string; p_to: string }
+        Returns: {
+          collected_kobo: number
+          orders: number
+          overdue_count: number
+          overdue_kobo: number
+          to_collect_kobo: number
         }[]
       }
       stock_levels: {
