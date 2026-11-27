@@ -32,3 +32,91 @@ export const inviteSchema = z.object({
   role: z.enum(["manager", "worker"]),
   jobTitle: z.string().trim().max(60).optional(),
 });
+
+// ---------------------------------------------------------------------------
+// Worker entries. Form fields arrive as strings (what was typed) and are
+// turned into numbers / kobo here, so the browser and server agree.
+// Each entry carries a client-made id so a retry on a bad connection can
+// never save the same thing twice.
+// ---------------------------------------------------------------------------
+
+const entryId = z.string().uuid();
+const pickId = (what: string) => z.string({ error: `Choose ${what}.` }).uuid(`Choose ${what}.`);
+const note = z.string().trim().max(500, "Keep the note under 500 characters.").optional();
+
+export const quantityField = z
+  .string()
+  .trim()
+  .min(1, "Enter how many.")
+  .regex(/^\d+(\.\d{1,3})?$/, "Enter a number, like 5 or 2.5.")
+  .transform(Number)
+  .refine((n) => n > 0, "Must be more than 0.")
+  .refine((n) => n <= 1_000_000_000, "That number is too big.");
+
+export const nairaField = z
+  .string()
+  .trim()
+  .min(1, "Enter the amount.")
+  .transform((s, ctx) => {
+    const kobo = parseKobo(s);
+    if (kobo === null) {
+      ctx.addIssue({ code: "custom", message: "Enter an amount in naira, like 4800." });
+      return z.NEVER;
+    }
+    return kobo;
+  });
+
+// Same rule as parseNairaToKobo in lib/money (kept here so this file has no imports beyond zod).
+function parseKobo(input: string): number | null {
+  const cleaned = input.replace(/[₦,\s]/g, "");
+  if (!/^\d+(\.\d{1,2})?$/.test(cleaned)) return null;
+  const [whole, frac = ""] = cleaned.split(".");
+  const kobo = Number(whole) * 100 + Number(frac.padEnd(2, "0"));
+  return Number.isSafeInteger(kobo) ? kobo : null;
+}
+
+export const stockMovementSchema = z.object({
+  id: entryId,
+  kind: z.enum(["in", "out"]),
+  itemId: pickId("an item"),
+  quantity: quantityField,
+  note,
+});
+
+export const saleSchema = z.object({
+  id: entryId,
+  productId: pickId("what you sold"),
+  quantity: quantityField,
+  unitPrice: nairaField,
+  customer: z.string().trim().max(120).optional(),
+  payment: z.enum(["paid", "later"]),
+});
+
+export const expenseSchema = z.object({
+  id: entryId,
+  category: z.string().trim().min(1, "Choose what kind of spending.").max(60),
+  description: z.string().trim().min(1, "Say what it was for.").max(200),
+  amount: nairaField.refine((k) => k > 0, "Must be more than 0."),
+  note,
+});
+
+export const adHocTaskSchema = z.object({
+  id: entryId,
+  title: z.string().trim().min(1, "Say what you did.").max(200),
+});
+
+export const newItemSchema = z.object({
+  name: z.string().trim().min(1, "Enter the item's name.").max(80),
+  unit: z.string().trim().min(1, "Enter the unit, like bags or litres.").max(40),
+  reorderLevel: z
+    .string()
+    .trim()
+    .regex(/^\d*(\.\d{1,3})?$/, "Enter a number.")
+    .transform((s) => (s === "" ? 0 : Number(s))),
+});
+
+export const newProductSchema = z.object({
+  name: z.string().trim().min(1, "Enter the product's name.").max(80),
+  unit: z.string().trim().min(1, "Enter how it is sold, like crate or kg.").max(40),
+  price: nairaField,
+});

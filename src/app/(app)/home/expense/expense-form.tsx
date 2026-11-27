@@ -1,0 +1,78 @@
+"use client";
+
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useState, useTransition } from "react";
+import { useForm } from "react-hook-form";
+import type { z } from "zod";
+import { FormError, FormField } from "@/components/form-field";
+import { ChoiceCards, EntryHeader, newEntryId, NoteField, SaveBar, SavedPanel } from "@/components/worker/entry-ui";
+import { naira, parseNairaToKobo } from "@/lib/money";
+import { expenseSchema } from "@/lib/validation";
+import { recordExpense, type SaveResult } from "../actions";
+
+type Values = z.input<typeof expenseSchema>;
+const OTHER = "__other__";
+const blank = (): Values => ({ id: newEntryId(), category: "", description: "", amount: "", note: "" });
+
+/** Categories are free text in the database; these are just quick picks. */
+export function ExpenseForm({ categories }: { categories: string[] }) {
+  const [pending, startTransition] = useTransition();
+  const [saved, setSaved] = useState<Extract<SaveResult, { ok: true }>>();
+  const [error, setError] = useState<string>();
+  const [pick, setPick] = useState("");
+  const form = useForm<Values, unknown, z.output<typeof expenseSchema>>({ resolver: zodResolver(expenseSchema), defaultValues: blank() });
+
+  const onSubmit = form.handleSubmit(() => {
+    setError(undefined);
+    startTransition(async () => {
+      const values = form.getValues();
+      const result = await recordExpense(values);
+      const kobo = parseNairaToKobo(values.amount);
+      if (result.ok) setSaved({ ...result, message: `${values.description}, ${kobo !== null ? naira(kobo) : ""}`, detail: values.category });
+      else setError(result.error);
+    });
+  });
+
+  if (saved) {
+    return (
+      <>
+        <EntryHeader title="Record expense" />
+        <SavedPanel message={saved.message} detail={saved.detail} againLabel="Record another expense" onAgain={() => { form.reset(blank()); setPick(""); setSaved(undefined); }} />
+      </>
+    );
+  }
+
+  const errors = form.formState.errors;
+  const pickField = {
+    name: "categoryPick",
+    onBlur: async () => {},
+    ref: () => {},
+    onChange: async (e: { target: { value: string } }) => {
+      setPick(e.target.value);
+      form.setValue("category", e.target.value === OTHER ? "" : e.target.value, { shouldValidate: form.formState.isSubmitted });
+    },
+  };
+
+  return (
+    <>
+      <EntryHeader title="Record expense" intro="Money the farm paid out." />
+      <form onSubmit={onSubmit} noValidate className="grid gap-5">
+        <ChoiceCards
+          legend="What kind of spending?"
+          columns={2}
+          register={pickField}
+          error={pick !== OTHER ? errors.category?.message : undefined}
+          choices={[...categories.map((c) => ({ value: c, label: c })), { value: OTHER, label: "Something else" }]}
+        />
+        {pick === OTHER ? (
+          <FormField id="category" label="Kind of spending" placeholder="e.g. Repairs" error={errors.category?.message} {...form.register("category")} />
+        ) : null}
+        <FormField id="description" label="What was it for?" autoComplete="off" placeholder="e.g. Diesel for generator" error={errors.description?.message} {...form.register("description")} />
+        <FormField id="amount" label="How much (₦)?" inputMode="decimal" autoComplete="off" className="h-14 text-xl font-semibold" error={errors.amount?.message} {...form.register("amount")} />
+        <NoteField id="note" register={form.register("note")} />
+        <FormError>{error}</FormError>
+        <SaveBar pending={pending} label="Save expense" />
+      </form>
+    </>
+  );
+}

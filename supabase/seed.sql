@@ -119,16 +119,17 @@ select 'fd000000-0000-4000-8000-000000000001', name, unit, reorder, '0d000000-00
 from seed_inv;
 
 -- Delivery: enough to cover 14 days of use and finish at on_hand.
-insert into public.stock_movements (farm_id, item_id, kind, quantity, note, occurred_at, created_by)
+insert into public.stock_movements (farm_id, item_id, kind, quantity, note, occurred_at, created_at, created_by)
 select i.farm_id, i.id, 'in', s.on_hand + s.per_day * 14, 'Delivery from supplier',
-       now() - interval '15 days', '0d000000-0000-4000-8000-000000000002'
+       now() - interval '15 days', now() - interval '15 days', '0d000000-0000-4000-8000-000000000002'
 from seed_inv s
 join public.inventory_items i on i.farm_id = 'fd000000-0000-4000-8000-000000000001' and i.name = s.name;
 
 -- Daily use for the last 14 days.
-insert into public.stock_movements (farm_id, item_id, kind, quantity, note, occurred_at, created_by)
+insert into public.stock_movements (farm_id, item_id, kind, quantity, note, occurred_at, created_at, created_by)
 select i.farm_id, i.id, 'out', s.per_day, 'Daily use',
-       date_trunc('day', now()) - make_interval(days => d) + interval '8 hours',
+       date_trunc('day', now()) - make_interval(days => d + 1) + interval '8 hours',
+       date_trunc('day', now()) - make_interval(days => d + 1) + interval '8 hours',
        (select id from seed_people where key = s.who)
 from seed_inv s
 join public.inventory_items i on i.farm_id = 'fd000000-0000-4000-8000-000000000001' and i.name = s.name

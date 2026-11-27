@@ -44,3 +44,8 @@ export function parseNairaToKobo(input: string): number | null {
 export function qty(n: number): string {
   return new Intl.NumberFormat("en-NG", { maximumFractionDigits: 3 }).format(n);
 }
+
+/** "3 × 25 kg bags" when the unit starts with a number, else "3 litres". */
+export function withUnit(n: number, unit: string): string {
+  return /^\d/.test(unit.trim()) ? `${qty(n)} × ${unit}` : `${qty(n)} ${unit}`.trim();
+}
