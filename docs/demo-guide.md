@@ -1,0 +1,73 @@
+# Demo guide: manager and staff
+
+How to show the app to a farm manager and to farm staff, using the **local demo farm**. Everything here runs on your laptop. The demo data never goes to the shared Supabase project.
+
+## Before the demo (5 minutes)
+
+1. Start Docker Desktop.
+2. In the project folder:
+   ```bash
+   npm run db:start   # if the local database is not running yet
+   npm run db:reset   # fresh demo farm, every time
+   npm run dev
+   ```
+3. Open http://localhost:3000 on the laptop.
+4. To use a phone, connect it to the same Wi-Fi as the laptop and open the **Network** address that `npm run dev` prints, for example `http://172.20.10.4:3000`.
+
+Reset again after each demo (`npm run db:reset`) so the next one starts clean. The demo has one farm, "Demo Farm", filled with the mockup's sample data and a year of sales history.
+
+## Logins
+
+Every demo login uses the password **farm-demo-1**.
+
+| Who | Email | Lands on |
+| --- | --- | --- |
+| Manager (Amaka) | `manager@demo.local` | Overview |
+| Staff (Musa) | `staff@demo.local` | Worker home, with 3 tasks for today |
+| Owner | `owner@demo.local` | Overview. Can also invite staff, change roles and edit farm settings |
+
+The seed also has the mockup's people: Emeka (manager), and Grace, Tunde, Blessing, Ibrahim and Chioma (staff). Their emails are their first name followed by `@demo.local`.
+
+## Staff demo (on a phone, about 5 minutes)
+
+Sign in as `staff@demo.local`.
+
+1. **Home.** Five big buttons, plus "You recorded today" at the bottom. Point out that there's nothing else to learn.
+2. **Take stock out.** Tap *Broiler feed*. Each card shows how much is in stock and flags items running low. Type `2`, add a note if you like, tap *Save stock out*. The big green **Saved** panel shows the new stock level.
+3. **Add stock in.** Tap *Diesel*, type `100`, save. Stock goes up.
+4. **Record sale.** Tap *Eggs*. The price fills in by itself. Type `10`. The total shows ₦48,000. Choose *Will pay later*, add a customer name, save.
+5. **Record expense.** Tap *Transport*, type "Okada to market", amount `1,500` (commas are fine), save.
+6. **Log task done.** Musa's three tasks for today are listed. Tap *Done* on "Feed the goats". Then use "Did something not on the list?" to log extra work.
+7. Back on **Home**, everything Musa recorded today is listed with times.
+
+Points to make:
+- A slow connection is fine. Tapping Save twice never saves twice.
+- Staff only see their own entries. They never see the farm's money totals.
+
+## Manager demo (laptop, about 10 minutes)
+
+Sign in as `manager@demo.local`. If you did the staff demo first, the manager sees what Musa just entered.
+
+1. **Overview.** Revenue, expenses, profit and unpaid tiles. Switch between 7 days, 30 days, 90 days and 12 months. Show the alerts list (low stock, fields needing attention, overdue payments) and the badges in the sidebar.
+2. **Inventory.** Open *Layer mash* to show its full history (who, when, why). Do a **stock count**: type `40`, and the difference is saved as a correction. Tap **Undo** on a wrong entry. The history keeps it, crossed out.
+3. **Sales and orders.** Use the *Overdue* filter, then **Mark paid** on Pelican Foods. The overdue badge in the sidebar drops. Search for "catfish".
+4. **Expenses.** Spending by category. Tap *Labour* to filter the list. Switch to 12 months.
+5. **Crops and fields.** Field cards with days to harvest. Filter *Needs attention*, open **B1**, log work ("Fungicide sprayed"), change the stage to *Growing*. The alert disappears from the overview.
+6. **Livestock.** Open *Broiler batch 7* and change the count to 1185. The count history shows 1200 → 1185.
+7. **Team and tasks.** Add a task for Musa ("Check pond 2 pump", today 15:30, high). On the phone as Musa, it appears under *Log task done*. When he taps Done, the manager sees it done.
+
+Points to make:
+- Nothing can be secretly changed. Stock is always the sum of its history, every undo or edit is logged, and nothing is ever deleted for good.
+- Managers see everything in the farm. Only the owner can invite people, change roles or change the farm's name, logo and colours.
+
+## Owner-only extras
+
+Sign in as `owner@demo.local`:
+- **Team and tasks:** invite someone (you get a link to send on WhatsApp), change a role, remove someone.
+- **Farm settings:** change the name, logo and colours. Try the logo address `/brand/logo-mark.png`. The whole app re-colours for everyone.
+
+## Not in the demo yet
+
+- Weather and the egg collection chart from the mockup (no data source yet).
+- Uploading a logo file (a web address works for now).
+- Working offline (planned).

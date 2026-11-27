@@ -11,6 +11,8 @@
 --   tunde@demo.local     worker   (Irrigation and ponds)
 --   blessing@ / ibrahim@ / chioma@demo.local   workers
 --   newfarmer@demo.local signed up, no farm yet (to try "create a farm")
+--   manager@demo.local   manager  (for demos)
+--   staff@demo.local     worker   (for demos; has tasks today)
 
 do $seed$
 begin
@@ -31,7 +33,10 @@ insert into seed_people values
   ('grace',     '0d000000-0000-4000-8000-000000000005', 'grace@demo.local',     'Grace',      'worker',  'Poultry attendant'),
   ('ibrahim',   '0d000000-0000-4000-8000-000000000006', 'ibrahim@demo.local',   'Ibrahim',    'worker',  'Drivers and sales'),
   ('chioma',    '0d000000-0000-4000-8000-000000000007', 'chioma@demo.local',    'Chioma',     'worker',  'Animal health'),
-  ('newfarmer', '0d000000-0000-4000-8000-000000000008', 'newfarmer@demo.local', 'New Farmer', null,      null);
+  ('newfarmer', '0d000000-0000-4000-8000-000000000008', 'newfarmer@demo.local', 'New Farmer', null,      null),
+  -- Easy-to-remember logins for demos (see docs/demo-guide.md).
+  ('manager',   '0d000000-0000-4000-8000-000000000009', 'manager@demo.local',   'Amaka (demo manager)', 'manager', 'Farm manager'),
+  ('staff',     '0d000000-0000-4000-8000-00000000000a', 'staff@demo.local',     'Musa (demo staff)',    'worker',  'Farm hand');
 
 insert into auth.users (
   instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -259,7 +264,10 @@ from (values
   ('Spray fungicide on tomato rows',        'ibrahim',  'B1', null,              0, time '15:00', 'high',   false),
   ('Deliver order to Sunrise Hotel',        'ibrahim',  null, null,              0, time '16:00', 'medium', false),
   ('Newcastle booster, broiler batch 7',    'chioma',   null, 'Broiler batch 7', 3, time '09:00', 'medium', false),
-  ('Weigh catfish sample, pond 2',          'tunde',    null, 'Fish pond 2',     1, time '10:00', 'low',    false)
+  ('Weigh catfish sample, pond 2',          'tunde',    null, 'Fish pond 2',     1, time '10:00', 'low',    false),
+  ('Feed the goats, pen G1',                'staff',    null, 'Goat pen G1',     0, time '08:00', 'high',   false),
+  ('Clear weeds along block A2',            'staff',    'A2', null,              0, time '13:00', 'medium', false),
+  ('Carry egg crates to the store',         'staff',    null, 'Layer house 1',   0, time '16:00', 'low',    false)
 ) v (title, who, field, herd, in_days, at, priority, done)
 join seed_people w on w.key = v.who;
 

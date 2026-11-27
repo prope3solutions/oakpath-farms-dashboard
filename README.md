@@ -31,6 +31,10 @@ For the local stack, `npm run db:start` prints the API URL and publishable key t
 
 The dev seed (`supabase/seed.sql`) loads only into the **local** database. Never run it against a shared or production project.
 
+## Demo
+
+To show the app to a manager or staff, see [docs/demo-guide.md](docs/demo-guide.md). Demo logins (password `farm-demo-1`): `manager@demo.local`, `staff@demo.local`, `owner@demo.local`. They exist only in the local database.
+
 ## Checks
 
 `npm run check` runs lint and typecheck. Run it before each commit.
