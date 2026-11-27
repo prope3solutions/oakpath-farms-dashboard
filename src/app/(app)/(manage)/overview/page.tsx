@@ -12,7 +12,7 @@ import { loadOverview, type Overview } from "./data";
 export const metadata: Metadata = { title: "Overview" };
 
 // Mockup colours for the chart series (brand palette, not farm-specific).
-const C = { revenue: "#4CB04A", expenses: "#FFC954", net: "#0D3B1E", unpaid: "#D98B3A" };
+const C = { revenue: "#4CB04A", expenses: "#FFC954", net: "var(--forest)", unpaid: "#D98B3A" };
 const RANGE_LABEL = { "7d": "7 days", "30d": "30 days", "90d": "90 days", "12m": "12 months" } as const;
 const STAGE = {
   growing: { label: "Growing", color: "#4CB04A" },

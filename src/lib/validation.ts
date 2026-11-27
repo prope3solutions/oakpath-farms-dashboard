@@ -186,3 +186,26 @@ export const taskSchema = z.object({
   dueTime: z.string().trim().refine((s) => s === "" || /^\d{2}:\d{2}$/.test(s), "Pick a time.").optional(),
   priority: z.enum(["high", "medium", "low"]),
 });
+
+/** WCAG contrast of a #RRGGBB colour against white. */
+export function contrastWithWhite(hex: string): number {
+  const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  const lum = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  return 1.05 / (lum + 0.05);
+}
+
+const hexColour = z.string().trim().refine((s) => s === "" || /^#[0-9a-fA-F]{6}$/.test(s), "Pick a colour.");
+
+export const TIMEZONES = ["Africa/Lagos", "Africa/Accra", "Africa/Nairobi", "Africa/Johannesburg", "Africa/Cairo", "Europe/London"] as const;
+
+export const farmSettingsSchema = z.object({
+  name: z.string().trim().min(1, "Enter the farm's name.").max(120),
+  logoUrl: z
+    .string()
+    .trim()
+    .max(500)
+    .refine((s) => s === "" || s.startsWith("/") || /^https:\/\/\S+$/.test(s), "Use a web address starting with https://"),
+  colorPrimary: hexColour.refine((s) => s === "" || contrastWithWhite(s) >= 4.5, "This colour is too light for white text. Pick a darker one."),
+  colorAccent: hexColour,
+  timezone: z.enum(TIMEZONES),
+});
