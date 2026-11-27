@@ -11,7 +11,7 @@
     "check": "npm run lint && npm run typecheck",
     "db:start": "supabase start -x studio,imgproxy,vector,logflare,realtime,storage-api,edge-runtime,supavisor",
     "db:stop": "supabase stop",
-    "db:reset": "supabase db reset",
+    "db:reset": "supabase db reset --local",
     "db:test": "docker exec -i supabase_db_oakpath-farms-dashboard psql -U postgres -X -q < supabase/tests/rls.sql",
     "icons": "node scripts/make-icons.mjs",
     "db:types": "supabase gen types typescript --local --schema public > src/lib/db/types.ts"
