@@ -11,7 +11,7 @@ export function NavLink({ href, children, count, countLabel }: { href: string; c
     <Link
       href={href}
       aria-current={current ? "page" : undefined}
-      className="flex min-h-11 items-center gap-3 rounded-xl px-3 font-medium text-sidebar-foreground transition-colors hover:bg-sidebar-accent hover:text-white aria-[current=page]:bg-sidebar-accent aria-[current=page]:text-white [&_svg]:size-5 [&_svg]:shrink-0"
+      className="flex min-h-11 items-center gap-3 rounded-xl px-3 font-medium lg:min-h-10 text-sidebar-foreground transition-colors hover:bg-sidebar-accent hover:text-white aria-[current=page]:bg-sidebar-accent aria-[current=page]:text-white [&_svg]:size-5 [&_svg]:shrink-0"
     >
       {children}
       {count ? (

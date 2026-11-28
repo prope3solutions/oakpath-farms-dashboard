@@ -1,4 +1,4 @@
-import { Banknote, ClipboardPen, Egg, LayoutGrid, Leaf, Package, Receipt, Settings, Users, Wallet } from "lucide-react";
+import { Banknote, ClipboardPen, Egg, LayoutGrid, Leaf, LogOut, Package, Receipt, Settings, Users, Wallet } from "lucide-react";
 import { signOutAction } from "@/app/(auth)/actions";
 import { FarmBrand } from "@/components/farm-brand";
 import { MobileMenuProvider } from "@/components/mobile-menu";
@@ -51,11 +51,15 @@ function Nav({ ctx, counts }: { ctx: FarmContext; counts: NavCounts }) {
 
 function Account({ ctx }: { ctx: FarmContext }) {
   return (
-    <div className="rounded-xl bg-sidebar-accent/60 p-3 text-sm">
-      <p className="truncate font-semibold text-white">{ctx.fullName}</p>
-      <p className="text-sidebar-foreground/80">{ROLE_NAME[ctx.role]}</p>
+    <div className="flex items-center gap-2 border-t border-sidebar-border px-1 pt-3">
+      <div className="min-w-0 flex-1 leading-tight">
+        <p className="truncate text-sm font-semibold text-white">{ctx.fullName}</p>
+        <p className="text-xs text-sidebar-foreground/70">{ROLE_NAME[ctx.role]}</p>
+      </div>
       <form action={signOutAction}>
-        <button className="mt-2 min-h-8 font-semibold text-sun underline-offset-4 hover:underline">Sign out</button>
+        <button type="submit" aria-label="Sign out" title="Sign out" className="grid size-9 place-items-center rounded-lg text-sidebar-foreground transition-colors hover:bg-sidebar-accent hover:text-white">
+          <LogOut className="size-[18px]" />
+        </button>
       </form>
     </div>
   );
@@ -80,7 +84,7 @@ export function ManagerShell({ ctx, counts, children }: { ctx: FarmContext; coun
       }
     >
       <div className="flex flex-1 flex-col lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
-        <aside className="sticky top-0 hidden h-dvh flex-col gap-6 overflow-y-auto bg-sidebar px-3.5 pt-6 pb-5 text-sidebar-foreground lg:flex">
+        <aside className="sticky top-0 hidden h-dvh flex-col gap-4 overflow-y-auto bg-sidebar px-3.5 pt-5 pb-4 text-sidebar-foreground [scrollbar-width:none] lg:flex [&::-webkit-scrollbar]:hidden">
           <div className="px-2">
             <FarmBrand farm={ctx.farm} />
           </div>

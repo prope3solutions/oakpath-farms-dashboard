@@ -194,10 +194,15 @@ function Kpi({ label, value, prev, goodWhenUp, values, empty, note }: { label: s
     <div className="min-w-0 rounded-2xl bg-white px-4 py-3.5 shadow-[0_1px_2px_rgba(16,40,24,.05),0_10px_28px_-14px_rgba(16,40,24,.18)] ring-1 ring-black/[.04] lg:col-span-3">
       <p className="text-[13.5px] font-medium text-muted-foreground">{label}</p>
       <div className="mt-0.5 flex items-center justify-between gap-3">
-        <p className="text-[28px] leading-tight font-bold tracking-[-.01em] tabular">
+        <p className="shrink-0 text-[28px] leading-tight font-bold tracking-[-.01em] tabular">
           <AnimatedNumber value={value} />
         </p>
-        {values && !empty ? <Sparkline values={values} color="var(--forest-2)" width={84} height={30} className="" /> : null}
+        {/* Takes whatever room the figure leaves, so a long figure never pushes the line out of the card. */}
+        {values && !empty ? (
+          <div className="min-w-0 max-w-[96px] flex-1">
+            <Sparkline values={values} color="var(--forest-2)" width={84} height={30} className="" fluid />
+          </div>
+        ) : null}
       </div>
       <p className="mt-1 flex flex-wrap items-center gap-x-2 text-[12.5px]">{delta}</p>
     </div>

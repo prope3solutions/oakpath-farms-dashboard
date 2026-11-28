@@ -57,7 +57,7 @@ export function SignupForm({
         id="email"
         label="Email"
         type="email"
-        autoComplete="email"
+        autoComplete="username"
         inputMode="email"
         readOnly={Boolean(lockedEmail)}
         className={lockedEmail ? "bg-tint" : undefined}
