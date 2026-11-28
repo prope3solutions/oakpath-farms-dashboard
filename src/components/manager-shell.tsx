@@ -77,14 +77,17 @@ export function ManagerShell({ ctx, counts, children }: { ctx: FarmContext; coun
       </aside>
 
       {/* Phones and tablets: top bar; the menu slides in from the left over the page. */}
-      <header className="sticky top-0 z-30 flex items-center justify-between gap-3 bg-sidebar px-4 py-3 lg:hidden">
-        <FarmBrand farm={ctx.farm} size={36} />
+      <header className="sticky top-0 z-30 flex items-center gap-3 bg-sidebar px-4 py-3 lg:hidden">
+        {/* The button is on the left, where the menu slides out from. */}
         <MobileMenu badge={attention} brand={<FarmBrand farm={ctx.farm} size={36} />}>
           <Nav ctx={ctx} counts={counts} />
           <div className="mt-auto">
             <Account ctx={ctx} />
           </div>
         </MobileMenu>
+        <div className="min-w-0 flex-1">
+          <FarmBrand farm={ctx.farm} size={36} />
+        </div>
       </header>
 
       <div className="min-w-0">{children}</div>
