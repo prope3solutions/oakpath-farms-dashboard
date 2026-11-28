@@ -301,3 +301,8 @@
   opacity: 0.32;
   mix-blend-mode: soft-light;
 }
+
+/* Links to a place on the same page (For owners, For staff, How it works) glide there. */
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}

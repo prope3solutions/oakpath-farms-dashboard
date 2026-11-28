@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BookDemoButton } from "./book-demo-button";
 import { PlatformMark } from "./platform-mark";
 
 const LINKS = [
@@ -27,14 +28,9 @@ export function SiteHeader() {
           </ul>
           <Link href="/login" className="rounded-lg px-2 py-2 text-[14.5px] font-medium sm:text-[15px] text-[#dcebd8] transition-colors hover:text-white sm:px-3">
             <span className="sm:hidden">Log in</span>
-            <span className="hidden sm:inline">Partner login</span>
+            <span className="hidden sm:inline">Farm login</span>
           </Link>
-          <Link
-            href="/demo"
-            className="inline-flex h-10 items-center rounded-full bg-sun px-3.5 text-[14.5px] font-semibold whitespace-nowrap sm:text-[15px] text-forest transition-transform hover:-translate-y-px sm:h-11 sm:px-5"
-          >
-            Book a demo
-          </Link>
+          <BookDemoButton size="sm" />
         </nav>
       </div>
     </header>

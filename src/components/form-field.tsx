@@ -1,5 +1,6 @@
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select } from "@/components/ui/select";
 
 /** Label + input + error message, sized for phones. */
 export function FormField({
@@ -39,7 +40,7 @@ export function FormError({ children }: { children?: React.ReactNode }) {
   );
 }
 
-/** Native drop-down: the phone's own picker, large and familiar. */
+/** The app's own drop-down (see ui/select), with a label and error line. */
 export function SelectField({
   id,
   label,
@@ -53,19 +54,7 @@ export function SelectField({
       <Label htmlFor={id} className="text-[15px] font-semibold">
         {label}
       </Label>
-      <select
-        id={id}
-        aria-invalid={error ? true : undefined}
-        className="h-11 w-full rounded-lg border border-input bg-white px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive"
-        {...select}
-      >
-        {placeholder !== undefined ? <option value="">{placeholder}</option> : null}
-        {options.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </select>
+      <Select id={id} options={options} placeholder={placeholder} invalid={Boolean(error)} {...select} />
       {error ? <p className="text-sm font-medium text-bad">{error}</p> : null}
     </div>
   );

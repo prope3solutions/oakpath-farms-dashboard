@@ -11,8 +11,8 @@ export function SiteFooter() {
           <p className="mt-4 text-[15px]">{APP_DESCRIPTION}</p>
         </div>
         <nav aria-label="Footer" className="grid grid-cols-2 gap-x-10 gap-y-2 text-[15px]">
-          <Link href="/demo" className="hover:text-white">Book a demo</Link>
-          <Link href="/login" className="hover:text-white">Partner login</Link>
+          <Link href="/demo" className="hover:text-white">Book demo</Link>
+          <Link href="/login" className="hover:text-white">Farm login</Link>
           <Link href="/#owners" className="hover:text-white">For owners</Link>
           <Link href="/#how-it-works" className="hover:text-white">How it works</Link>
           <Link href="/#faq" className="hover:text-white">Questions</Link>

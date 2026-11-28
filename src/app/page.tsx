@@ -14,6 +14,7 @@ import marketVendor from "@/assets/landing/market-vendor.jpg";
 import plantation from "@/assets/landing/plantation.jpg";
 import stockBags from "@/assets/landing/stock-bags.jpg";
 import tomatoHarvest from "@/assets/landing/tomato-harvest.jpg";
+import { BookDemoButton } from "@/components/site/book-demo-button";
 import { Faq } from "@/components/site/faq";
 import { HistoryMock } from "@/components/site/history-mock";
 import { LogoMark } from "@/components/logo-mark";
@@ -118,11 +119,9 @@ export default async function Landing() {
             <h1 className="mt-4 text-[44px] leading-[1.04] font-medium sm:text-[60px] lg:text-[68px]">Your farm records, on your phone.</h1>
             <p className="mt-6 max-w-[500px] text-[19px] leading-relaxed text-[#d7e6d3]">Staff record stock, sales and work in a few taps. You see everything, live.</p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/demo" className={`${BTN} bg-sun text-forest shadow-[0_10px_30px_-10px_rgba(255,201,84,.7)] hover:bg-[#ffd36e]`}>
-                Book a demo
-              </Link>
-              <Link href="/login" className={`${BTN} border border-white/30 text-white hover:bg-white/10`}>
-                Partner login
+              <BookDemoButton />
+              <Link href="/login" className={`${BTN} h-[60px] border border-white/30 text-white hover:bg-white/10`}>
+                Farm login
               </Link>
             </div>
             <p className="mt-8 text-[15px] text-[#c4d6c1]">Works on slow networks. No training needed.</p>
@@ -291,7 +290,7 @@ export default async function Landing() {
                 </span>
                 <LogoMark size={34} className="hidden lg:block" />
               </span>
-              Book a demo
+              Book demo
             </Link>
           </div>
         </div>

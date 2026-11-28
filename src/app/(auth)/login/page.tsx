@@ -14,12 +14,12 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   if (await getSessionUser()) redirect(target ?? "/");
 
   return (
-    <AuthShell title="Partner login" intro="Use the email and password you set from your invite link.">
+    <AuthShell title="Farm login" intro="Use the email and password you set from your invite link.">
       <LoginForm next={target} defaultEmail={typeof email === "string" ? email : undefined} />
       <p className="mt-6 text-center text-sm text-muted-foreground">
         New to the platform?{" "}
         <Link href="/demo" className="font-semibold text-forest underline underline-offset-4">
-          Book a demo
+          Book demo
         </Link>
       </p>
     </AuthShell>

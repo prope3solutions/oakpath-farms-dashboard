@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { Select } from "@/components/ui/select";
 import { changeRoleAction } from "./actions";
 
 /** Owner-only: change what a person can do. Saves on change. */
@@ -12,7 +13,13 @@ export function RoleSelect({ membershipId, role, name }: { membershipId: string;
   const [value, setValue] = useState(role);
   return (
     <span className="inline-flex flex-col items-end gap-1">
-      <select
+      <Select
+        compact
+        options={[
+          { value: "worker", label: "Staff" },
+          { value: "manager", label: "Manager" },
+          { value: "owner", label: "Owner" },
+        ]}
         aria-label={`Role for ${name}`}
         value={value}
         disabled={pending}
@@ -29,12 +36,8 @@ export function RoleSelect({ membershipId, role, name }: { membershipId: string;
             } else router.refresh();
           });
         }}
-        className="h-10 rounded-lg border border-input bg-white px-2 text-sm font-semibold"
-      >
-        <option value="worker">Staff</option>
-        <option value="manager">Manager</option>
-        <option value="owner">Owner</option>
-      </select>
+        className="min-w-32"
+      />
       {error ? <span role="alert" className="max-w-48 text-right text-xs font-medium text-bad">{error}</span> : null}
     </span>
   );

@@ -25,7 +25,7 @@ export default async function SetupPage() {
         <p>
           <b>Farm owner:</b> open the link we sent when your farm was set up. New to the platform?{" "}
           <Link href="/demo" className="font-semibold text-forest underline underline-offset-4">
-            Book a demo
+            Book demo
           </Link>
           .
         </p>
