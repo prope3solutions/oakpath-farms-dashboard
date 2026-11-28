@@ -281,8 +281,8 @@ export function DemoForm() {
 
   if (sentTo) {
     return (
-      <div className="rounded-[28px] bg-white p-7 text-ink shadow-[0_30px_60px_-30px_rgba(0,0,0,.5)] sm:p-10" role="status">
-        <span className="grid size-14 place-items-center rounded-full bg-good-bg text-good">
+      <div className="rounded-[28px] bg-white p-7 text-center text-ink shadow-[0_30px_60px_-30px_rgba(0,0,0,.5)] sm:p-10" role="status">
+        <span className="mx-auto grid size-14 place-items-center rounded-full bg-good-bg text-good">
           <Check className="size-7" strokeWidth={3} />
         </span>
         <h2 className="mt-5 text-[34px] leading-tight text-forest">Thank you, {sentTo.name}.</h2>
