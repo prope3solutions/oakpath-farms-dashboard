@@ -9,7 +9,7 @@ export const APP_LOGO = process.env.NEXT_PUBLIC_APP_LOGO?.trim() || "/brand/logo
  * (SVG) that stays sharp at any size; emails keep using APP_LOGO (PNG),
  * because many email apps don't show SVG.
  */
-export const APP_LOGO_SHARP = APP_LOGO === "/brand/logo-mark.png" ? "/brand/logo-mark.svg" : APP_LOGO;
+export const APP_LOGO_SHARP = APP_LOGO;
 /**
  * True when the logo mark is itself the first letter of the name, as in the
  * Oak Path wordmark where the sun circle is the "O" of "Oak Path Farms". The

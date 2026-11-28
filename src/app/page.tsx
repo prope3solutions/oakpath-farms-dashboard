@@ -223,11 +223,10 @@ export default async function Landing() {
               ))}
             </ul>
           </div>
-          {/* The Oak Path mark, large and sharp (vector). Hover or focus turns it half a circle. */}
-          <div className="mark-host relative mx-auto grid cursor-default place-items-center outline-none lg:mx-0" tabIndex={0} aria-label="Oak Path Farms logo">
-            <span aria-hidden="true" className="absolute inset-4 rounded-full bg-sun/25 blur-3xl" />
+          {/* The Oak Path mark, as supplied, still. 200px is the file's own size, so it stays sharp. */}
+          <div className="relative mx-auto grid place-items-center lg:mx-0">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={APP_LOGO_SHARP} alt="" className="mark-turn relative size-[150px] object-contain lg:size-[300px]" />
+            <img src={APP_LOGO_SHARP} alt="Oak Path Farms logo" width={200} height={198} className="relative size-[150px] object-contain lg:size-[200px]" />
           </div>
         </div>
       </section>
