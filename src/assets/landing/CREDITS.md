@@ -16,3 +16,6 @@ All free to use commercially, no attribution required. Credited here anyway.
 | kinds/piggery.jpg | https://www.pexels.com/photo/close-photo-of-pig-110815/ | Mali (Pexels) | Pexels License |
 | kinds/cattle.jpg | https://www.pexels.com/photo/a-close-up-of-a-cow-with-horns-27950867/ | kaypics (Pexels) | Pexels License |
 | kinds/mixed.jpg | https://www.pexels.com/photo/farmer-with-cows-in-village-20407614/ | Aisha Hamasani (Pexels) | Pexels License |
+| stock-bags.jpg | https://www.pexels.com/photo/traditional-market-scene-in-zaria-city-nigeria-31113266/ | soft__work__ (Pexels) | Pexels License |
+| market-vendor.jpg | https://www.pexels.com/photo/market-vendor-of-tomatoes-17691084/ | seunadeniyi (Pexels) | Pexels License |
+| plantation.jpg | https://www.pexels.com/photo/field-of-cavendish-banana-20433357/ | davdkuko (Pexels) | Pexels License |

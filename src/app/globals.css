@@ -251,3 +251,40 @@
   .confirm-disc, .confirm-tick, .confirm-label { animation: none; }
   .confirm-ring { animation: none; opacity: 0; }
 }
+
+
+/* Hero photo stack: cards fan out one on top of another; the front card swipes
+   away to the back. Position and tilt come from inline transforms. */
+.stack-card {
+  transform-origin: 0% 100%;
+  transition: transform 800ms cubic-bezier(0.22, 1, 0.36, 1), opacity 500ms ease-out;
+  will-change: transform;
+}
+.stack-card[data-leaving="true"] {
+  transition: transform 520ms cubic-bezier(0.4, 0, 0.6, 1), opacity 420ms ease-in;
+}
+.stack-card[data-snap="true"] { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  .stack-card, .stack-card[data-leaving="true"] { transition: none; }
+}
+
+/* Staggered reveal for lists (farm history): items rise in once, in order. */
+.reveal-item {
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 600ms cubic-bezier(0.22, 1, 0.36, 1), transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.reveal-on .reveal-item { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .reveal-item { opacity: 1; transform: none; transition: none; }
+}
+
+/* FAQ answers drop down smoothly: the row height animates from 0 to its content. */
+.drop-rows { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 320ms cubic-bezier(0.22, 1, 0.36, 1); }
+.drop-rows > div { overflow: hidden; }
+.drop-rows[data-open="true"] { grid-template-rows: 1fr; }
+.drop-rows .drop-inner { opacity: 0; transform: translateY(-6px); transition: opacity 260ms ease-out 40ms, transform 320ms cubic-bezier(0.22, 1, 0.36, 1); }
+.drop-rows[data-open="true"] .drop-inner { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .drop-rows, .drop-rows .drop-inner { transition: none; }
+}

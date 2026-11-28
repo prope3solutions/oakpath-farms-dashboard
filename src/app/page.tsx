@@ -10,11 +10,14 @@ import fish from "@/assets/landing/kinds/fish.jpg";
 import mixed from "@/assets/landing/kinds/mixed.jpg";
 import piggery from "@/assets/landing/kinds/piggery.jpg";
 import poultry from "@/assets/landing/kinds/poultry.jpg";
-import pepperFarmer from "@/assets/landing/pepper-farmer.jpg";
-import riceField from "@/assets/landing/rice-field.jpg";
+import marketVendor from "@/assets/landing/market-vendor.jpg";
+import plantation from "@/assets/landing/plantation.jpg";
+import stockBags from "@/assets/landing/stock-bags.jpg";
 import tomatoHarvest from "@/assets/landing/tomato-harvest.jpg";
-import { HeroSlides, type Slide } from "@/components/site/hero-slides";
+import { Faq } from "@/components/site/faq";
+import { HistoryMock } from "@/components/site/history-mock";
 import { KindsMarquee } from "@/components/site/kinds-marquee";
+import { PhotoStack, type StackCard } from "@/components/site/photo-stack";
 import { PhoneMock } from "@/components/site/mocks";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
@@ -36,10 +39,10 @@ const KINDS = [
   { label: "Mixed farms", photo: mixed },
 ];
 
-// What the platform does, one bold line per photo.
-const SLIDES: Slide[] = [
-  { photo: pepperFarmer, alt: "A farmer walking through a field of ripe peppers", line: "Know your stock.", position: "50% 68%" },
-  { photo: tomatoHarvest, alt: "Farmers smiling beside baskets of tomatoes", line: "See who owes you." },
+// What the platform does: one bold line per photo, and the photo shows that thing.
+const CARDS: StackCard[] = [
+  { photo: stockBags, alt: "Sacks of grain stacked in a market", line: "Know your stock.", position: "50% 55%" },
+  { photo: marketVendor, alt: "A smiling vendor selling fresh peppers at a market", line: "Track every sale.", position: "50% 30%" },
   { photo: eggs, alt: "A hand picking a fresh egg from stacked trays", line: "Log eggs and vaccines.", position: "50% 35%" },
   { photo: farmerTomatoes, alt: "A farmer holding fresh tomatoes in her field", line: "See what each worker did." },
 ];
@@ -99,10 +102,20 @@ export default async function Landing() {
     <div className="flex min-h-full flex-col bg-canvas">
       {/* ------------------------------------------------------------------ Hero */}
       <section className="relative overflow-hidden bg-forest text-white">
-        {/* A faded photo instead of flat green. */}
-        <Image src={riceField} alt="" aria-hidden="true" priority sizes="100vw" className="object-cover object-[50%_35%] opacity-80" fill />
-        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-forest/95 via-forest/75 to-forest/5" />
-        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-forest via-transparent to-forest/40" />
+        {/* Green with soft glows, a fine grid, and faint crop rows rising from the bottom. No photo behind the photos. */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0"
+          style={{ background: "radial-gradient(60% 55% at 85% 35%, rgba(76,176,74,.30), transparent 70%), radial-gradient(45% 45% at 0% 100%, rgba(176,203,56,.16), transparent 70%)" }}
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 opacity-[0.08] [background-image:linear-gradient(rgba(255,255,255,.8)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.8)_1px,transparent_1px)] [background-size:56px_56px] [mask-image:linear-gradient(to_bottom,black,transparent_90%)]"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-x-0 bottom-0 h-[58%] opacity-[0.17] [background-image:repeating-linear-gradient(172deg,rgba(176,203,56,.6)_0_2px,transparent_2px_26px)] [mask-image:linear-gradient(to_top,black,transparent)]"
+        />
         <SiteHeader />
 
         <div className="relative mx-auto grid max-w-[1200px] items-center gap-12 px-4 pt-8 pb-20 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:pt-14 lg:pb-28">
@@ -121,8 +134,8 @@ export default async function Landing() {
             <p className="mt-8 text-[15px] text-[#c4d6c1]">Works on slow networks. No training needed.</p>
           </div>
 
-          <div className="mx-auto w-full max-w-[520px] animate-in fade-in slide-in-from-bottom-6 duration-1000 ease-out lg:mx-0 lg:ml-auto">
-            <HeroSlides slides={SLIDES} />
+          <div className="animate-in fade-in slide-in-from-bottom-6 duration-1000 ease-out lg:ml-auto lg:w-full lg:max-w-[540px]">
+            <PhotoStack cards={CARDS} />
           </div>
         </div>
       </section>
@@ -136,8 +149,8 @@ export default async function Landing() {
       <section id="owners" className="scroll-mt-4">
         <div className="mx-auto max-w-[1200px] px-4 py-20 sm:px-6 lg:py-24">
           <div className="relative overflow-hidden rounded-[32px] bg-forest text-white">
-            <Image src={riceField} alt="" aria-hidden="true" sizes="(min-width: 1200px) 1200px, 100vw" className="object-cover object-[50%_75%] opacity-60" fill />
-            <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-br from-forest/95 via-forest/80 to-forest/55" />
+            <Image src={plantation} alt="" aria-hidden="true" placeholder="blur" sizes="(min-width: 1200px) 1200px, 100vw" className="object-cover object-[50%_60%]" fill />
+            <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-br from-forest/92 via-forest/75 to-forest/45" />
             <div className="relative grid gap-10 p-7 sm:p-12 lg:grid-cols-[1fr_0.9fr] lg:items-center">
               <div>
                 <p className="text-[14px] font-bold tracking-[0.14em] text-lime uppercase">For owners</p>
@@ -195,32 +208,52 @@ export default async function Landing() {
 
       {/* ---------------------------------------------------------- What it does */}
       <section className="pt-28 pb-20 lg:pb-24">
-        <div className="mx-auto max-w-[1200px] px-4 sm:px-6">
-          <h2 className="text-[38px] leading-[1.08] text-forest sm:text-[48px]">One app for the whole farm.</h2>
-          <ul className="mt-10 grid gap-x-12 gap-y-4 text-[18px] sm:grid-cols-2">
-            {FEATURES.map((f) => (
-              <li key={f.term} className="flex gap-3 border-b border-line pb-4">
-                <span aria-hidden="true" className="mt-[0.6em] size-1.5 shrink-0 rounded-full bg-leaf" />
-                <span>
-                  <b className="font-semibold text-forest">{f.term}</b>
-                  <span className="text-muted-foreground"> · {f.text}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
+        <div className="mx-auto grid max-w-[1200px] items-center gap-10 px-4 sm:px-6 lg:grid-cols-[1fr_auto] lg:gap-20">
+          <div className="order-last lg:order-first">
+            <h2 className="text-[38px] leading-[1.08] text-forest sm:text-[48px]">One app for the whole farm.</h2>
+            <ul className="mt-10 grid gap-x-12 gap-y-4 text-[18px] sm:grid-cols-2">
+              {FEATURES.map((f) => (
+                <li key={f.term} className="flex gap-3 border-b border-line pb-4">
+                  <span aria-hidden="true" className="mt-[0.6em] size-1.5 shrink-0 rounded-full bg-leaf" />
+                  <span>
+                    <b className="font-semibold text-forest">{f.term}</b>
+                    <span className="text-muted-foreground"> · {f.text}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="relative mx-auto grid place-items-center lg:mx-0">
+            <span aria-hidden="true" className="absolute inset-4 rounded-full bg-sun/30 blur-3xl" />
+            {/* The Oak Path mark, large, with its slow sunrise. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={APP_LOGO} alt="Oak Path Farms logo" className="sun-mark relative size-[132px] object-contain lg:size-[280px]" />
+          </div>
         </div>
       </section>
 
       {/* ---------------------------------------------------------------- Safety */}
       <section className="relative isolate overflow-hidden bg-forest text-white">
-        {/* The logo, faded, instead of flat green. */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 -z-10"
+          style={{ background: "radial-gradient(55% 70% at 100% 0%, rgba(76,176,74,.28), transparent 70%), radial-gradient(40% 50% at 0% 100%, rgba(176,203,56,.14), transparent 70%)" }}
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 -z-10 opacity-[0.07] [background-image:linear-gradient(rgba(255,255,255,.8)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.8)_1px,transparent_1px)] [background-size:56px_56px]"
+        />
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={APP_LOGO} alt="" aria-hidden="true" className="pointer-events-none absolute -top-24 -right-24 -z-10 size-[560px] object-contain opacity-[0.07]" />
-        <div className="mx-auto max-w-[1200px] px-4 py-20 sm:px-6 lg:py-24">
-          <h2 className="max-w-[620px] text-[38px] leading-[1.08] sm:text-[48px]">Nothing changes in secret.</h2>
-          <div className="mt-8">
-            <Bullets items={SAFE_POINTS} tone="light" />
+        <img src={APP_LOGO} alt="" aria-hidden="true" className="pointer-events-none absolute -bottom-32 -left-24 -z-10 size-[460px] object-contain opacity-[0.06]" />
+        <div className="mx-auto grid max-w-[1200px] items-center gap-12 px-4 py-20 sm:px-6 lg:grid-cols-[1fr_0.95fr] lg:gap-16 lg:py-28">
+          <div>
+            <p className="text-[14px] font-bold tracking-[0.14em] text-lime uppercase">Always in order</p>
+            <h2 className="mt-3 text-[38px] leading-[1.08] sm:text-[52px]">Nothing changes in secret.</h2>
+            <div className="mt-8">
+              <Bullets items={SAFE_POINTS} tone="light" />
+            </div>
           </div>
+          <HistoryMock />
         </div>
       </section>
 
@@ -254,16 +287,8 @@ export default async function Landing() {
       <section id="faq" className="scroll-mt-4">
         <div className="mx-auto max-w-[820px] px-4 py-20 sm:px-6 lg:py-24">
           <h2 className="text-[38px] leading-[1.08] text-forest sm:text-[48px]">Questions</h2>
-          <div className="mt-8 divide-y rounded-2xl border bg-white">
-            {FAQ.map((f) => (
-              <details key={f.q} className="group px-5 sm:px-6">
-                <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 text-[18px] font-semibold text-forest [&::-webkit-details-marker]:hidden">
-                  {f.q}
-                  <span aria-hidden="true" className="text-[24px] leading-none font-normal text-leaf transition-transform duration-200 ease-out group-open:rotate-45">+</span>
-                </summary>
-                <p className="pb-5 text-[16px] text-muted-foreground">{f.a}</p>
-              </details>
-            ))}
+          <div className="mt-8">
+            <Faq items={FAQ} />
           </div>
         </div>
       </section>
