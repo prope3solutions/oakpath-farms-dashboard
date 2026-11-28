@@ -264,8 +264,12 @@ export const farmRequestSchema = z.object({
   phone: z
     .string()
     .trim()
-    .max(30)
-    .refine((s) => s.replace(/\D/g, "").length >= 7, "Enter a phone number we can reach you on."),
+    .max(20, "That phone number is too long.")
+    .regex(/^[+\d\s()-]+$/, "Use numbers only, like 0803 000 0000.")
+    .refine((s) => {
+      const n = s.replace(/\D/g, "").length;
+      return n >= 10 && n <= 15;
+    }, "Enter a phone number with 10 to 15 digits."),
   state: z.enum(NG_STATES, { error: "Choose your state." }),
   city: z.string().trim().max(80),
   farmTypes: z.array(z.enum(FARM_TYPES)).min(1, "Pick at least one.").max(12),

@@ -5,7 +5,7 @@ import { useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
 import { FormError, FormField } from "@/components/form-field";
-import { Button } from "@/components/ui/button";
+import { PILL_PRIMARY } from "@/components/pill-button";
 import { type ActionResult, signupSchema } from "@/lib/validation";
 
 type Values = z.input<typeof signupSchema>;
@@ -74,9 +74,9 @@ export function SignupForm({
         {...form.register("password")}
       />
       <FormError>{error}</FormError>
-      <Button type="submit" variant="brand" size="cta" disabled={pending}>
+      <button type="submit" disabled={pending} className={`${PILL_PRIMARY} w-full`}>
         {pending ? "Please wait…" : submitLabel}
-      </Button>
+      </button>
     </form>
   );
 }

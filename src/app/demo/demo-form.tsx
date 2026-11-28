@@ -326,7 +326,7 @@ export function DemoForm() {
         <Section title="About you">
           <div className="grid gap-4 sm:grid-cols-2">
             <FormField id="d-name" label="Full name" autoComplete="name" placeholder="Your name" error={e.fullName?.message} {...form.register("fullName")} />
-            <FormField id="d-phone" label="Phone / WhatsApp" type="tel" inputMode="tel" autoComplete="tel" placeholder="0803 000 0000" error={e.phone?.message} {...form.register("phone")} />
+            <FormField id="d-phone" label="Phone / WhatsApp" type="tel" inputMode="tel" autoComplete="tel" maxLength={20} placeholder="0803 000 0000" error={e.phone?.message} {...form.register("phone")} />
           </div>
           <FormField
             id="d-email"
