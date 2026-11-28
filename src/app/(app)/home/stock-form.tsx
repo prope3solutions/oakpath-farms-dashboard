@@ -4,49 +4,73 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus, Search } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import type { z } from "zod";
 import { FormError, FormField } from "@/components/form-field";
 import { Button } from "@/components/ui/button";
-import { ChoiceCards, EntryHeader, newEntryId, NoteField, SaveBar, SavedPanel } from "@/components/worker/entry-ui";
+import { EntryHeader, issuesByPath, LineNumber, newEntryId, PickCard, SaveBar, SavedPanel } from "@/components/worker/entry-ui";
 import { withUnit } from "@/lib/money";
-import { newItemSchema, stockMovementSchema } from "@/lib/validation";
-import { createInventoryItem, recordStockMovement, type SaveResult } from "./actions";
+import { newItemSchema, stockBatchSchema } from "@/lib/validation";
+import { type BatchResult, createInventoryItem, recordStockMovements } from "./actions";
 
 export type StockItem = { id: string; name: string; unit: string; onHand: number; isLow: boolean };
 
-type Values = z.input<typeof stockMovementSchema>;
-type Parsed = z.output<typeof stockMovementSchema>;
+type Line = { id: string; quantity: string };
 
+/** Pick one or several items, type how many of each, save once. */
 export function StockForm({ kind, items, canAddItems }: { kind: "in" | "out"; items: StockItem[]; canAddItems: boolean }) {
   const [pending, startTransition] = useTransition();
-  const [saved, setSaved] = useState<Extract<SaveResult, { ok: true }>>();
+  const [saved, setSaved] = useState<Extract<BatchResult, { ok: true }>>();
   const [error, setError] = useState<string>();
+  const [errors, setErrors] = useState<Record<string, string>>({});
   const [filter, setFilter] = useState("");
-  const form = useForm<Values, unknown, Parsed>({
-    resolver: zodResolver(stockMovementSchema),
-    defaultValues: { id: newEntryId(), kind, itemId: undefined, quantity: "", note: "" },
-  });
+  // Picked items, in the order they were ticked: itemId -> line.
+  const [lines, setLines] = useState<Map<string, Line>>(new Map());
+  const [note, setNote] = useState("");
+  const [lastPicked, setLastPicked] = useState<string>();
 
-  const [itemId, typedQuantity] = useWatch({ control: form.control, name: ["itemId", "quantity"] });
-  const typedQty = Number(typedQuantity);
-  const selected = items.find((i) => i.id === itemId);
   const shown = useMemo(() => {
     const f = filter.trim().toLowerCase();
     const list = f ? items.filter((i) => i.name.toLowerCase().includes(f)) : items;
-    // Keep the chosen item visible even when it doesn't match the search.
-    return selected && !list.includes(selected) ? [selected, ...list] : list;
-  }, [filter, items, selected]);
+    // Keep picked items visible even when they don't match the search.
+    const picked = items.filter((i) => lines.has(i.id) && !list.includes(i));
+    return [...picked, ...list];
+  }, [filter, items, lines]);
 
-  // The server checks the raw typed values again, so send those (not the parsed numbers).
-  const onSubmit = form.handleSubmit(() => {
+  const toggle = (itemId: string) => {
+    const next = new Map(lines);
+    if (next.has(itemId)) next.delete(itemId);
+    else {
+      next.set(itemId, { id: newEntryId(), quantity: "" });
+      setLastPicked(itemId);
+    }
+    setLines(next);
+  };
+  const setQty = (itemId: string, quantity: string) => {
+    const next = new Map(lines);
+    const l = next.get(itemId);
+    if (l) next.set(itemId, { ...l, quantity });
+    setLines(next);
+  };
+
+  const onSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
     setError(undefined);
+    const payload = { kind, note, lines: [...lines.entries()].map(([itemId, l]) => ({ id: l.id, itemId, quantity: l.quantity })) };
+    const check = stockBatchSchema.safeParse(payload);
+    if (!check.success) {
+      setErrors(issuesByPath(check.error.issues));
+      if (lines.size === 0) setError("Tick at least one item.");
+      return;
+    }
+    setErrors({});
     startTransition(async () => {
-      const result = await recordStockMovement(form.getValues());
+      // The server checks the raw typed values again.
+      const result = await recordStockMovements(payload);
       if (result.ok) setSaved(result);
       else setError(result.error);
     });
-  });
+  };
 
   const title = kind === "in" ? "Add stock in" : "Take stock out";
 
@@ -56,10 +80,17 @@ export function StockForm({ kind, items, canAddItems }: { kind: "in" | "out"; it
         <EntryHeader title={title} />
         <SavedPanel
           message={saved.message}
-          detail={saved.detail}
+          detail={
+            <ul className="mt-1 grid gap-0.5">
+              {saved.lines.map((l) => (
+                <li key={l}>{l}</li>
+              ))}
+            </ul>
+          }
           againLabel={kind === "in" ? "Add more stock" : "Take out more"}
           onAgain={() => {
-            form.reset({ id: newEntryId(), kind, itemId: undefined, quantity: "", note: "" });
+            setLines(new Map());
+            setNote("");
             setFilter("");
             setSaved(undefined);
           }}
@@ -68,12 +99,13 @@ export function StockForm({ kind, items, canAddItems }: { kind: "in" | "out"; it
     );
   }
 
-  const errors = form.formState.errors;
+  const count = lines.size;
+  const index = new Map([...lines.keys()].map((k, i) => [k, i]));
   return (
     <>
       <EntryHeader
         title={title}
-        intro={kind === "in" ? "Something arrived at the farm or store." : "Something was used, given out or moved."}
+        intro={kind === "in" ? "Something arrived at the farm or store. Tick one or more items." : "Something was used, given out or moved. Tick one or more items."}
       />
 
       {items.length === 0 ? (
@@ -98,44 +130,61 @@ export function StockForm({ kind, items, canAddItems }: { kind: "in" | "out"; it
         ) : null}
 
         {items.length > 0 ? (
-          <ChoiceCards
-            legend="Which item?"
-            register={form.register("itemId")}
-            error={errors.itemId?.message}
-            choices={shown.map((i) => ({
-              value: i.id,
-              label: i.name,
-              sub: `${withUnit(i.onHand, i.unit)} in stock${i.isLow ? " · running low" : ""}`,
-              warn: i.isLow,
-            }))}
-          />
+          <fieldset className="grid gap-2">
+            <legend className="mb-2 text-[15px] font-semibold">Which items?</legend>
+            {shown.map((i) => {
+              const line = lines.get(i.id);
+              const n = index.get(i.id) ?? -1;
+              const typed = Number(line?.quantity);
+              return (
+                <PickCard
+                  key={i.id}
+                  label={i.name}
+                  sub={`${withUnit(i.onHand, i.unit)} in stock${i.isLow ? " · running low" : ""}`}
+                  warn={i.isLow}
+                  checked={Boolean(line)}
+                  onToggle={() => toggle(i.id)}
+                >
+                  {line ? (
+                    <LineNumber
+                      id={`qty-${i.id}`}
+                      label={`How many ${i.unit}?`}
+                      value={line.quantity}
+                      onChange={(v) => setQty(i.id, v)}
+                      autoFocus={lastPicked === i.id}
+                      error={errors[`lines.${n}.quantity`]}
+                      hint={
+                        kind === "out" && typed > i.onHand
+                          ? `Only ${withUnit(i.onHand, i.unit)} recorded in stock. Check the number, or save anyway if the count is off.`
+                          : undefined
+                      }
+                    />
+                  ) : null}
+                </PickCard>
+              );
+            })}
+          </fieldset>
         ) : null}
 
-        {canAddItems ? <AddItem onAdded={(id) => form.setValue("itemId", id, { shouldValidate: true })} /> : null}
+        {canAddItems ? <AddItem onAdded={(id) => toggle(id)} /> : null}
 
         {items.length > 0 ? (
           <>
-            <FormField
-              id="quantity"
-              label={selected ? `How many ${selected.unit}?` : "How many?"}
-              inputMode="decimal"
-              autoComplete="off"
-              className="h-14 text-xl font-semibold"
-              error={errors.quantity?.message}
-              hint={
-                kind === "out" && selected && typedQty > selected.onHand
-                  ? `Only ${withUnit(selected.onHand, selected.unit)} recorded in stock. Check the number, or save anyway if the count is off.`
-                  : undefined
-              }
-              {...form.register("quantity")}
-            />
-            <NoteField
-              id="note"
-              register={form.register("note")}
-              placeholder={kind === "in" ? "e.g. Delivered by supplier, invoice 204" : "e.g. Fed to layer house 1"}
-            />
+            <div className="grid gap-1.5">
+              <label htmlFor="note" className="text-[15px] font-semibold">
+                Note (optional)
+              </label>
+              <textarea
+                id="note"
+                rows={2}
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                placeholder={kind === "in" ? "e.g. Delivered by supplier, invoice 204" : "e.g. Fed to layer house 1"}
+                className="min-h-20 w-full rounded-lg border border-input bg-white px-3 py-2.5 text-base outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+              />
+            </div>
             <FormError>{error}</FormError>
-            <SaveBar pending={pending} label={kind === "in" ? "Save stock in" : "Save stock out"} />
+            <SaveBar pending={pending} label={`${kind === "in" ? "Save stock in" : "Save stock out"}${count > 1 ? ` (${count} items)` : ""}`} />
           </>
         ) : null}
       </form>

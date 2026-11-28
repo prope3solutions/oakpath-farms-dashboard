@@ -1,10 +1,10 @@
-import { Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ActionButton } from "@/components/manage/action-button";
 import { Card, Chips, Empty, Screen } from "@/components/manage/ui";
 import { PageHeader } from "@/components/page-header";
-import { Button } from "@/components/ui/button";
+import { ExpenseQuickAdd } from "@/components/manage/quick-add";
+import { loadExpenseCategories } from "../../home/data";
 import { requireFarm } from "@/lib/farm";
 import { compact, naira } from "@/lib/money";
 import { parseRange, periodFor, todayIn } from "@/lib/periods";
@@ -28,6 +28,7 @@ const RANGES = [["30d", "30 days"], ["90d", "90 days"], ["12m", "12 months"]] as
 
 export default async function ExpensesPage({ searchParams }: PageProps<"/expenses">) {
   const { farm } = await requireFarm({ roles: ["owner", "manager"] });
+  const categories = await loadExpenseCategories(farm.id);
   const sp = await searchParams;
   const range = parseRange(sp.range === "7d" ? "30d" : sp.range);
   const cat = typeof sp.cat === "string" ? sp.cat.slice(0, 60) : "";
@@ -70,11 +71,7 @@ export default async function ExpensesPage({ searchParams }: PageProps<"/expense
   return (
     <Screen>
       <PageHeader title="Expenses" subtitle={`Where the money goes, by category. ${period.name}.`}>
-        <Button asChild size="lg">
-          <Link href="/home/expense">
-            <Plus /> Add expense
-          </Link>
-        </Button>
+        <ExpenseQuickAdd categories={categories} />
       </PageHeader>
       <Chips label="Date range" items={RANGES.map(([k, t]) => ({ href: link(k, cat), text: t, current: k === range }))} />
 

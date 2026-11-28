@@ -79,21 +79,27 @@ function parseKobo(input: string): number | null {
   return Number.isSafeInteger(kobo) ? kobo : null;
 }
 
-export const stockMovementSchema = z.object({
-  id: entryId,
+
+
+/** Several items in or out at once (multi-select). One ledger row per item. */
+export const stockBatchSchema = z.object({
   kind: z.enum(["in", "out"]),
-  itemId: pickId("an item"),
-  quantity: quantityField,
   note,
+  lines: z
+    .array(z.object({ id: entryId, itemId: pickId("an item"), quantity: quantityField }))
+    .min(1, "Pick at least one item.")
+    .max(30, "Save up to 30 items at a time."),
 });
 
-export const saleSchema = z.object({
+/** One order with one or more products (multi-select). One sales row per product. */
+export const saleOrderSchema = z.object({
   id: entryId,
-  productId: pickId("what you sold"),
-  quantity: quantityField,
-  unitPrice: nairaField,
   customer: z.string().trim().max(120).optional(),
   payment: z.enum(["paid", "later"]),
+  lines: z
+    .array(z.object({ id: entryId, productId: pickId("what you sold"), quantity: quantityField, unitPrice: nairaField }))
+    .min(1, "Pick what you sold.")
+    .max(30, "Save up to 30 products at a time."),
 });
 
 export const expenseSchema = z.object({

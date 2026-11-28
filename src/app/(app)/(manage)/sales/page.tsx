@@ -1,9 +1,11 @@
-import { Plus, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ActionButton } from "@/components/manage/action-button";
 import { Card, Chips, Empty, Pill, type PillTone, Screen, Stat, StatRow } from "@/components/manage/ui";
 import { PageHeader } from "@/components/page-header";
+import { SaleQuickAdd } from "@/components/manage/quick-add";
+import { loadProducts } from "../../home/data";
 import { Button } from "@/components/ui/button";
 import { requireFarm } from "@/lib/farm";
 import { compact, naira, qty } from "@/lib/money";
@@ -25,6 +27,7 @@ function daysAgo(iso: string, today: string) {
 
 export default async function SalesPage({ searchParams }: PageProps<"/sales">) {
   const { farm } = await requireFarm({ roles: ["owner", "manager"] });
+  const products = await loadProducts(farm.id);
   const sp = await searchParams;
   const status: Filter = FILTERS.includes(sp.status as Filter) ? (sp.status as Filter) : "all";
   const q = typeof sp.q === "string" ? sp.q.trim().slice(0, 80) : "";
@@ -81,11 +84,7 @@ export default async function SalesPage({ searchParams }: PageProps<"/sales">) {
   return (
     <Screen>
       <PageHeader title="Sales and orders" subtitle="Customer orders and what is still unpaid.">
-        <Button asChild size="lg">
-          <Link href="/home/sale">
-            <Plus /> New order
-          </Link>
-        </Button>
+        <SaleQuickAdd products={products} canAddProducts />
       </PageHeader>
 
       <StatRow>

@@ -72,11 +72,14 @@ export function SavedPanel({
   detail,
   againLabel,
   onAgain,
+  onDone,
 }: {
   message: string;
-  detail?: string;
+  detail?: React.ReactNode;
   againLabel: string;
   onAgain: () => void;
+  /** In a popup: a Done button closes it instead of going back home. */
+  onDone?: () => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -95,14 +98,20 @@ export function SavedPanel({
       </span>
       <p className="mt-4 font-heading text-[34px] leading-none text-forest">Saved</p>
       <p className="mt-3 text-lg font-semibold">{message}</p>
-      {detail ? <p className="mt-1 text-muted-foreground">{detail}</p> : null}
+      {detail ? <div className="mt-1 text-muted-foreground">{detail}</div> : null}
       <div className="mt-6 grid w-full gap-2">
         <Button size="touch" onClick={onAgain}>
           {againLabel}
         </Button>
-        <Button asChild size="touch" variant="outline">
-          <Link href="/home">Back to home</Link>
-        </Button>
+        {onDone ? (
+          <Button size="touch" variant="outline" onClick={onDone}>
+            Done
+          </Button>
+        ) : (
+          <Button asChild size="touch" variant="outline">
+            <Link href="/home">Back to home</Link>
+          </Button>
+        )}
       </div>
     </div>
   );
@@ -146,4 +155,87 @@ export function newEntryId(): string {
   b[8] = (b[8] & 0x3f) | 0x80;
   const h = [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
+
+/**
+ * A tick-box card for picking several things at once. When ticked, it opens
+ * to show `children` (e.g. a quantity box) right under the name.
+ */
+export function PickCard({
+  label,
+  sub,
+  warn,
+  checked,
+  onToggle,
+  children,
+}: {
+  label: string;
+  sub?: string;
+  warn?: boolean;
+  checked: boolean;
+  onToggle: () => void;
+  children?: React.ReactNode;
+}) {
+  return (
+    <div className={`rounded-xl border-2 bg-white transition-colors ${checked ? "border-forest bg-tint" : "border-line"}`}>
+      <button type="button" role="checkbox" aria-checked={checked} onClick={onToggle} className="flex min-h-14 w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-left outline-none focus-visible:outline-3 focus-visible:outline-forest-2">
+        <span aria-hidden="true" className={`grid size-6 shrink-0 place-items-center rounded-md border-2 ${checked ? "border-forest bg-forest text-white" : "border-input bg-white text-transparent"}`}>
+          <Check className="size-4" strokeWidth={3} />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-semibold leading-snug">{label}</span>
+          {sub ? <span className={warn ? "text-sm font-medium text-bad" : "text-sm text-muted-foreground"}>{sub}</span> : null}
+        </span>
+      </button>
+      {checked && children ? <div className="px-3.5 pb-3.5">{children}</div> : null}
+    </div>
+  );
+}
+
+/** A big number box inside a picked card. */
+export function LineNumber({
+  id,
+  label,
+  value,
+  onChange,
+  error,
+  hint,
+  autoFocus,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  error?: string;
+  hint?: string;
+  autoFocus?: boolean;
+}) {
+  return (
+    <div className="grid gap-1">
+      <label htmlFor={id} className="text-sm font-semibold">
+        {label}
+      </label>
+      <input
+        id={id}
+        inputMode="decimal"
+        autoComplete="off"
+        autoFocus={autoFocus}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        aria-invalid={error ? true : undefined}
+        className="h-12 w-full rounded-lg border border-input bg-white px-3 text-lg font-semibold outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive"
+      />
+      {error ? <p className="text-sm font-medium text-bad">{error}</p> : hint ? <p className="text-sm text-warn-ink">{hint}</p> : null}
+    </div>
+  );
+}
+
+/** Field errors from a zod result, keyed "lines.2.quantity" style. */
+export function issuesByPath(issues: { path: PropertyKey[]; message: string }[]): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const i of issues) {
+    const k = i.path.map(String).join(".");
+    if (!(k in out)) out[k] = i.message;
+  }
+  return out;
 }

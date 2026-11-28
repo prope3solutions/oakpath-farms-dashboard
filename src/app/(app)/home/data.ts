@@ -26,3 +26,28 @@ export async function loadProducts(farmId: string) {
   if (error) throw new Error(`Could not load products: ${error.message}`);
   return (data ?? []).map((p) => ({ id: p.id, name: p.name, unit: p.unit, priceKobo: p.unit_price_kobo }));
 }
+
+// Starting suggestions (from the mockup). Categories the farm has already
+// used are added, so the list grows with how the farm actually works.
+const EXPENSE_STARTERS = ["Feed", "Labour", "Seed and agrochemicals", "Fuel and power", "Vet and health", "Transport"];
+
+/** Quick-pick categories for the expense form. Workers only see their own past entries (RLS). */
+export async function loadExpenseCategories(farmId: string): Promise<string[]> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("expenses")
+    .select("category")
+    .eq("farm_id", farmId)
+    .is("deleted_at", null)
+    .order("created_at", { ascending: false })
+    .limit(200);
+  const seen = new Set(EXPENSE_STARTERS.map((c) => c.toLowerCase()));
+  const extra: string[] = [];
+  for (const { category } of data ?? []) {
+    if (!seen.has(category.toLowerCase())) {
+      seen.add(category.toLowerCase());
+      extra.push(category);
+    }
+  }
+  return [...EXPENSE_STARTERS, ...extra.slice(0, 6)];
+}

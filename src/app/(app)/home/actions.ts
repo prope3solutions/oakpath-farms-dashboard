@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { withUnit } from "@/lib/money";
+import { naira, withUnit } from "@/lib/money";
 import { isManager, requireFarm } from "@/lib/farm";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -9,8 +9,8 @@ import {
   expenseSchema,
   newItemSchema,
   newProductSchema,
-  saleSchema,
-  stockMovementSchema,
+  saleOrderSchema,
+  stockBatchSchema,
 } from "@/lib/validation";
 
 // Every action re-checks who is signed in and which farm they belong to, and
@@ -45,66 +45,81 @@ function refreshOverview() {
 }
 
 // ---------------------------------------------------------------------------
-// Stock in / out
+// Stock in / out (one or several items at once)
 // ---------------------------------------------------------------------------
-export async function recordStockMovement(input: unknown): Promise<SaveResult> {
+export type BatchResult =
+  | { ok: true; message: string; lines: string[] }
+  | { ok: false; error: string };
+
+export async function recordStockMovements(input: unknown): Promise<BatchResult> {
   const { farm } = await requireFarm();
-  const parsed = stockMovementSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, error: "Check the highlighted fields." };
-  const m = parsed.data;
+  const parsed = stockBatchSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the highlighted fields." };
+  const b = parsed.data;
+  if (new Set(b.lines.map((l) => l.itemId)).size !== b.lines.length) return { ok: false, error: "Each item can only be picked once." };
 
   const supabase = await createClient();
-  const { error } = await supabase.from("stock_movements").insert({
-    id: m.id,
-    farm_id: farm.id,
-    item_id: m.itemId,
-    kind: m.kind,
-    quantity: m.quantity,
-    note: m.note || null,
-  });
-  // A duplicate id means this exact entry was already saved (a retry): fine.
-  if (error && error.code !== DUPLICATE) return failed(error, "record stock");
+  // Each line has its own id made on the phone. On a retry, lines already
+  // saved are skipped (ignoreDuplicates), so nothing is ever saved twice.
+  const { error } = await supabase.from("stock_movements").upsert(
+    b.lines.map((l) => ({ id: l.id, farm_id: farm.id, item_id: l.itemId, kind: b.kind, quantity: l.quantity, note: b.note || null })),
+    { onConflict: "id", ignoreDuplicates: true },
+  );
+  if (error) {
+    const r = failed(error, "record stock");
+    return { ok: false, error: r.ok ? "" : r.error };
+  }
 
   const { data: levels } = await supabase.rpc("stock_levels", { p_farm: farm.id });
-  const item = levels?.find((l) => l.item_id === m.itemId);
   refreshOverview();
-
-  const unit = item?.unit ?? "";
-  const name = item?.name ?? "the item";
-  return {
-    ok: true,
-    message: `${m.kind === "in" ? "Added" : "Took out"} ${withUnit(m.quantity, unit)} of ${name}`,
-    detail: item ? `${withUnit(item.on_hand, unit)} in stock now.` : undefined,
-  };
+  const lines = b.lines.map((l) => {
+    const item = levels?.find((x) => x.item_id === l.itemId);
+    const unit = item?.unit ?? "";
+    return `${item?.name ?? "Item"}: ${b.kind === "in" ? "+" : "−"}${withUnit(l.quantity, unit)}${item ? `, ${withUnit(item.on_hand, unit)} in stock now` : ""}`;
+  });
+  const n = b.lines.length;
+  return { ok: true, message: `${b.kind === "in" ? "Added" : "Took out"} ${n === 1 ? "1 item" : `${n} items`}`, lines };
 }
 
 // ---------------------------------------------------------------------------
-// Sales and expenses
+// Sales (one order, one or several products) and expenses
 // ---------------------------------------------------------------------------
-export async function recordSale(input: unknown): Promise<SaveResult> {
+export async function recordSaleOrder(input: unknown): Promise<BatchResult> {
   const { farm } = await requireFarm();
-  const parsed = saleSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, error: "Check the highlighted fields." };
-  const s = parsed.data;
+  const parsed = saleOrderSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the highlighted fields." };
+  const o = parsed.data;
+  if (new Set(o.lines.map((l) => l.productId)).size !== o.lines.length) return { ok: false, error: "Each product can only be picked once." };
   const today = farmToday(farm.timezone);
-  const amount = Math.round(s.quantity * s.unitPrice);
 
   const supabase = await createClient();
-  const { error } = await supabase.from("sales").insert({
-    id: s.id,
-    farm_id: farm.id,
-    product_id: s.productId,
-    quantity: s.quantity,
-    unit_price_kobo: s.unitPrice,
-    amount_kobo: amount,
-    customer_name: s.customer || null,
-    status: s.payment === "paid" ? "paid" : "pending",
-    sold_on: today,
-    due_on: s.payment === "later" ? addDays(today, 7) : null,
-  });
-  if (error && error.code !== DUPLICATE) return failed(error, "record sales");
+  const { error } = await supabase.from("sales").upsert(
+    o.lines.map((l) => ({
+      id: l.id,
+      order_id: o.id,
+      farm_id: farm.id,
+      product_id: l.productId,
+      quantity: l.quantity,
+      unit_price_kobo: l.unitPrice,
+      amount_kobo: Math.round(l.quantity * l.unitPrice),
+      customer_name: o.customer || null,
+      status: o.payment === "paid" ? ("paid" as const) : ("pending" as const),
+      sold_on: today,
+      due_on: o.payment === "later" ? addDays(today, 7) : null,
+    })),
+    { onConflict: "id", ignoreDuplicates: true },
+  );
+  if (error) {
+    const r = failed(error, "record sales");
+    return { ok: false, error: r.ok ? "" : r.error };
+  }
   refreshOverview();
-  return { ok: true, message: "Sale saved", detail: s.payment === "later" ? "Marked as not paid yet." : "Marked as paid." };
+  const total = o.lines.reduce((t, l) => t + Math.round(l.quantity * l.unitPrice), 0);
+  return {
+    ok: true,
+    message: `Sale saved: ${naira(total)}`,
+    lines: [`${o.lines.length === 1 ? "1 product" : `${o.lines.length} products`}${o.customer ? ` to ${o.customer}` : ""}`, o.payment === "later" ? "Marked as not paid yet." : "Marked as paid."],
+  };
 }
 
 export async function recordExpense(input: unknown): Promise<SaveResult> {

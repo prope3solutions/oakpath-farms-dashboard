@@ -4,108 +4,202 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import type { z } from "zod";
 import { FormError, FormField } from "@/components/form-field";
 import { Button } from "@/components/ui/button";
-import { ChoiceCards, EntryHeader, newEntryId, SaveBar, SavedPanel } from "@/components/worker/entry-ui";
+import { EntryHeader, issuesByPath, LineNumber, newEntryId, PickCard, SaveBar, SavedPanel } from "@/components/worker/entry-ui";
 import { naira, parseNairaToKobo } from "@/lib/money";
-import { newProductSchema, saleSchema } from "@/lib/validation";
-import { createProduct, recordSale, type SaveResult } from "../actions";
+import { newProductSchema, saleOrderSchema } from "@/lib/validation";
+import { type BatchResult, createProduct, recordSaleOrder } from "../actions";
 
 export type Product = { id: string; name: string; unit: string; priceKobo: number };
-type Values = z.input<typeof saleSchema>;
+
+type Line = { id: string; quantity: string; unitPrice: string };
 
 const koboToInput = (k: number) => (k % 100 === 0 ? String(k / 100) : (k / 100).toFixed(2));
-const blank = (): Values => ({ id: newEntryId(), productId: undefined as unknown as string, quantity: "", unitPrice: "", customer: "", payment: "paid" });
 
-export function SaleForm({ products, canAddProducts }: { products: Product[]; canAddProducts: boolean }) {
+/**
+ * One order: tick one or several products, how many of each and the price.
+ * With `onClose` the form runs inside a popup (owner and manager screens).
+ */
+export function SaleForm({ products, canAddProducts, onClose }: { products: Product[]; canAddProducts: boolean; onClose?: () => void }) {
   const [pending, startTransition] = useTransition();
-  const [saved, setSaved] = useState<Extract<SaveResult, { ok: true }>>();
+  const [saved, setSaved] = useState<Extract<BatchResult, { ok: true }>>();
   const [error, setError] = useState<string>();
-  const form = useForm<Values, unknown, z.output<typeof saleSchema>>({ resolver: zodResolver(saleSchema), defaultValues: blank() });
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [orderId, setOrderId] = useState(newEntryId);
+  const [lines, setLines] = useState<Map<string, Line>>(new Map());
+  const [payment, setPayment] = useState<"paid" | "later">("paid");
+  const [customer, setCustomer] = useState("");
+  const [lastPicked, setLastPicked] = useState<string>();
+  // Products added from this screen, until the page data refreshes.
+  const [added, setAdded] = useState<Product[]>([]);
+  const all = [...products, ...added.filter((a) => !products.some((p) => p.id === a.id))];
 
-  const [productId, typedQty, typedPrice] = useWatch({ control: form.control, name: ["productId", "quantity", "unitPrice"] });
-  const product = products.find((p) => p.id === productId);
-  const quantity = Number(typedQty);
-  const price = parseNairaToKobo(typedPrice ?? "");
-  const total = quantity > 0 && price !== null ? Math.round(quantity * price) : null;
+  const pick = (p: Product) => {
+    const next = new Map(lines);
+    if (next.has(p.id)) next.delete(p.id);
+    else {
+      next.set(p.id, { id: newEntryId(), quantity: "", unitPrice: koboToInput(p.priceKobo) });
+      setLastPicked(p.id);
+    }
+    setLines(next);
+  };
+  const edit = (productId: string, change: Partial<Line>) => {
+    const next = new Map(lines);
+    const l = next.get(productId);
+    if (l) next.set(productId, { ...l, ...change });
+    setLines(next);
+  };
 
-  const productField = form.register("productId", {
-    // Fill in the product's usual price when it is picked (it can still be changed).
-    onChange: (e) => {
-      const p = products.find((x) => x.id === e.target.value);
-      if (p) form.setValue("unitPrice", koboToInput(p.priceKobo));
-    },
-  });
+  const lineTotal = (l: Line) => {
+    const q = Number(l.quantity);
+    const price = parseNairaToKobo(l.unitPrice);
+    return q > 0 && price !== null ? Math.round(q * price) : null;
+  };
+  const totals = [...lines.values()].map(lineTotal);
+  const total = totals.length && totals.every((t) => t !== null) ? totals.reduce<number>((a, b) => a + (b ?? 0), 0) : null;
 
-  const onSubmit = form.handleSubmit(() => {
+  const onSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
     setError(undefined);
+    const payload = {
+      id: orderId,
+      customer,
+      payment,
+      lines: [...lines.entries()].map(([productId, l]) => ({ id: l.id, productId, quantity: l.quantity, unitPrice: l.unitPrice })),
+    };
+    const check = saleOrderSchema.safeParse(payload);
+    if (!check.success) {
+      setErrors(issuesByPath(check.error.issues));
+      if (lines.size === 0) setError("Tick what you sold.");
+      return;
+    }
+    setErrors({});
     startTransition(async () => {
-      const result = await recordSale(form.getValues());
-      if (result.ok) setSaved({ ...result, message: `Sold ${form.getValues("quantity")} ${product?.name ?? ""}${product ? ` (${product.unit})` : ""}`, detail: `${total !== null ? naira(total) : ""} · ${result.detail ?? ""}` });
+      const result = await recordSaleOrder(payload);
+      if (result.ok) setSaved(result);
       else setError(result.error);
     });
-  });
+  };
+
+  const reset = () => {
+    setOrderId(newEntryId());
+    setLines(new Map());
+    setPayment("paid");
+    setCustomer("");
+    setSaved(undefined);
+  };
 
   if (saved) {
     return (
       <>
-        <EntryHeader title="Record sale" />
-        <SavedPanel message={saved.message} detail={saved.detail} againLabel="Record another sale" onAgain={() => { form.reset(blank()); setSaved(undefined); }} />
+        {onClose ? null : <EntryHeader title="Record sale" />}
+        <SavedPanel
+          message={saved.message}
+          detail={
+            <ul className="mt-1 grid gap-0.5">
+              {saved.lines.map((l) => (
+                <li key={l}>{l}</li>
+              ))}
+            </ul>
+          }
+          againLabel="Record another sale"
+          onAgain={reset}
+          onDone={onClose}
+        />
       </>
     );
   }
 
-  const errors = form.formState.errors;
+  const index = new Map([...lines.keys()].map((k, i) => [k, i]));
   return (
     <>
-      <EntryHeader title="Record sale" intro="Something the farm sold." />
-      {products.length === 0 ? (
+      {onClose ? null : <EntryHeader title="Record sale" intro="What the farm sold. Tick one or more products." />}
+      {all.length === 0 ? (
         <p className="mb-4 rounded-xl border border-dashed bg-white/60 p-4 text-muted-foreground">
           {canAddProducts ? "No products yet. Add the first one below." : "No products have been set up yet. Ask the owner to add them."}
         </p>
       ) : null}
       <form onSubmit={onSubmit} noValidate className="grid gap-5">
-        {products.length > 0 ? (
-          <ChoiceCards
-            legend="What did you sell?"
-            columns={2}
-            register={productField}
-            error={errors.productId?.message}
-            choices={products.map((p) => ({ value: p.id, label: p.name, sub: `${naira(p.priceKobo)} / ${p.unit}` }))}
-          />
+        {all.length > 0 ? (
+          <fieldset className="grid gap-2">
+            <legend className="mb-2 text-[15px] font-semibold">What did you sell?</legend>
+            {all.map((p) => {
+              const line = lines.get(p.id);
+              const n = index.get(p.id) ?? -1;
+              const t = line ? lineTotal(line) : null;
+              return (
+                <PickCard key={p.id} label={p.name} sub={`${naira(p.priceKobo)} / ${p.unit}`} checked={Boolean(line)} onToggle={() => pick(p)}>
+                  {line ? (
+                    <div className="grid gap-2">
+                      <div className="grid grid-cols-2 gap-2">
+                        <LineNumber
+                          id={`qty-${p.id}`}
+                          label={`How many (${p.unit})?`}
+                          value={line.quantity}
+                          onChange={(v) => edit(p.id, { quantity: v })}
+                          autoFocus={lastPicked === p.id}
+                          error={errors[`lines.${n}.quantity`]}
+                        />
+                        <LineNumber
+                          id={`price-${p.id}`}
+                          label="Price each (₦)"
+                          value={line.unitPrice}
+                          onChange={(v) => edit(p.id, { unitPrice: v })}
+                          error={errors[`lines.${n}.unitPrice`]}
+                        />
+                      </div>
+                      <p className="text-right text-sm font-semibold tabular">{t !== null ? naira(t) : ""}</p>
+                    </div>
+                  ) : null}
+                </PickCard>
+              );
+            })}
+          </fieldset>
         ) : null}
         {canAddProducts ? (
           <AddProduct
             onAdded={(p) => {
-              form.setValue("productId", p.id, { shouldValidate: true });
-              form.setValue("unitPrice", p.price);
+              setAdded((a) => [...a, p]);
+              pick(p);
             }}
           />
         ) : null}
-        {products.length > 0 ? (
+        {all.length > 0 ? (
           <>
-            <div className="grid grid-cols-2 gap-3">
-              <FormField id="quantity" label={product ? `How many (${product.unit})?` : "How many?"} inputMode="decimal" autoComplete="off"
-                className="h-14 text-xl font-semibold" error={errors.quantity?.message} {...form.register("quantity")} />
-              <FormField id="unitPrice" label="Price each (₦)" inputMode="decimal" autoComplete="off"
-                className="h-14 text-xl font-semibold" error={errors.unitPrice?.message} {...form.register("unitPrice")} />
-            </div>
             <p className="flex items-baseline justify-between rounded-xl bg-tint px-4 py-3 font-semibold" aria-live="polite">
-              <span>Total</span>
+              <span>Total{lines.size > 1 ? ` (${lines.size} products)` : ""}</span>
               <span className="text-xl tabular">{total !== null ? naira(total) : "—"}</span>
             </p>
-            <ChoiceCards
-              legend="Has the customer paid?"
-              columns={2}
-              register={form.register("payment")}
-              choices={[
-                { value: "paid", label: "Paid now" },
-                { value: "later", label: "Will pay later" },
-              ]}
+            <fieldset className="grid gap-2">
+              <legend className="mb-2 text-[15px] font-semibold">Has the customer paid?</legend>
+              <div className="grid grid-cols-2 gap-2">
+                {(
+                  [
+                    ["paid", "Paid now"],
+                    ["later", "Will pay later"],
+                  ] as const
+                ).map(([v, label]) => (
+                  <label
+                    key={v}
+                    className="flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border-2 border-line bg-white px-3.5 py-2.5 font-semibold has-checked:border-forest has-checked:bg-tint has-focus-visible:outline-3 has-focus-visible:outline-forest-2"
+                  >
+                    <input type="radio" name="payment" value={v} checked={payment === v} onChange={() => setPayment(v)} className="size-5 accent-[var(--forest)]" />
+                    {label}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <FormField
+              id="customer"
+              label="Customer (optional)"
+              autoComplete="off"
+              placeholder="e.g. FreshLine Supermarket"
+              value={customer}
+              onChange={(e) => setCustomer(e.target.value)}
             />
-            <FormField id="customer" label="Customer (optional)" autoComplete="off" placeholder="e.g. FreshLine Supermarket" {...form.register("customer")} />
             <FormError>{error}</FormError>
             <SaveBar pending={pending} label="Save sale" />
           </>
@@ -115,7 +209,7 @@ export function SaleForm({ products, canAddProducts }: { products: Product[]; ca
   );
 }
 
-function AddProduct({ onAdded }: { onAdded: (p: { id: string; price: string }) => void }) {
+function AddProduct({ onAdded }: { onAdded: (p: Product) => void }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -138,7 +232,7 @@ function AddProduct({ onAdded }: { onAdded: (p: { id: string; price: string }) =
       const result = await createProduct(values);
       if (!result.ok) return setError(result.error);
       router.refresh();
-      onAdded({ id: result.id, price: values.price });
+      onAdded({ id: result.id, name: values.name.trim(), unit: values.unit.trim(), priceKobo: parseNairaToKobo(values.price) ?? 0 });
       form.reset();
       setOpen(false);
     });
@@ -152,8 +246,12 @@ function AddProduct({ onAdded }: { onAdded: (p: { id: string; price: string }) =
       <FormField id="product-price" label="Usual price (₦)" inputMode="decimal" placeholder="e.g. 4800" error={errors.price?.message} {...form.register("price")} />
       <FormError>{error}</FormError>
       <div className="flex gap-2">
-        <Button type="button" size="touch" disabled={pending} onClick={save}>{pending ? "Adding…" : "Add product"}</Button>
-        <Button type="button" size="touch" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
+        <Button type="button" size="touch" disabled={pending} onClick={save}>
+          {pending ? "Adding…" : "Add product"}
+        </Button>
+        <Button type="button" size="touch" variant="ghost" onClick={() => setOpen(false)}>
+          Cancel
+        </Button>
       </div>
     </div>
   );

@@ -14,8 +14,11 @@ type Values = z.input<typeof expenseSchema>;
 const OTHER = "__other__";
 const blank = (): Values => ({ id: newEntryId(), category: "", description: "", amount: "", note: "" });
 
-/** Categories are free text in the database; these are just quick picks. */
-export function ExpenseForm({ categories }: { categories: string[] }) {
+/**
+ * Categories are free text in the database; these are just quick picks.
+ * With `onClose` the form runs inside a popup (owner and manager screens).
+ */
+export function ExpenseForm({ categories, onClose }: { categories: string[]; onClose?: () => void }) {
   const [pending, startTransition] = useTransition();
   const [saved, setSaved] = useState<Extract<SaveResult, { ok: true }>>();
   const [error, setError] = useState<string>();
@@ -36,8 +39,8 @@ export function ExpenseForm({ categories }: { categories: string[] }) {
   if (saved) {
     return (
       <>
-        <EntryHeader title="Record expense" />
-        <SavedPanel message={saved.message} detail={saved.detail} againLabel="Record another expense" onAgain={() => { form.reset(blank()); setPick(""); setSaved(undefined); }} />
+        {onClose ? null : <EntryHeader title="Record expense" />}
+        <SavedPanel message={saved.message} detail={saved.detail} againLabel="Record another expense" onDone={onClose} onAgain={() => { form.reset(blank()); setPick(""); setSaved(undefined); }} />
       </>
     );
   }
@@ -55,7 +58,7 @@ export function ExpenseForm({ categories }: { categories: string[] }) {
 
   return (
     <>
-      <EntryHeader title="Record expense" intro="Money the farm paid out." />
+      {onClose ? null : <EntryHeader title="Record expense" intro="Money the farm paid out." />}
       <form onSubmit={onSubmit} noValidate className="grid gap-5">
         <ChoiceCards
           legend="What kind of spending?"

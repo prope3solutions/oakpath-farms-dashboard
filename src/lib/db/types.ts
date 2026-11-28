@@ -650,6 +650,7 @@ export type Database = {
           farm_id: string
           id: string
           note: string | null
+          order_id: string | null
           product_id: string
           quantity: number
           sold_on: string
@@ -666,6 +667,7 @@ export type Database = {
           farm_id: string
           id?: string
           note?: string | null
+          order_id?: string | null
           product_id: string
           quantity: number
           sold_on?: string
@@ -682,6 +684,7 @@ export type Database = {
           farm_id?: string
           id?: string
           note?: string | null
+          order_id?: string | null
           product_id?: string
           quantity?: number
           sold_on?: string
