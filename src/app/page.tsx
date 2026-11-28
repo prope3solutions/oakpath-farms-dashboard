@@ -264,12 +264,9 @@ export default async function Landing() {
               href="/demo"
               className="group/btn inline-flex h-[68px] items-center gap-4 rounded-full bg-forest py-2 pr-9 pl-2 text-[18px] font-semibold text-white shadow-[0_18px_36px_-14px_rgba(13,59,30,.7)] ring-1 ring-forest-2 transition-[transform,box-shadow,background-color] duration-200 ease-out hover:-translate-y-0.5 hover:bg-forest-2 hover:shadow-[0_22px_40px_-14px_rgba(13,59,30,.75)] active:scale-[0.97]"
             >
-              {/* A round badge on the left: the farm photo on phones, the Oak Path logo from laptops up. */}
-              <span className="relative grid size-[52px] shrink-0 place-items-center overflow-hidden rounded-full bg-white ring-2 ring-sun/70">
-                <span className="absolute inset-0 lg:hidden">
-                  <Image src={tomatoHarvest} alt="" aria-hidden="true" sizes="52px" className="object-cover object-[50%_30%]" fill />
-                </span>
-                <LogoMark size={34} className="hidden lg:block" />
+              {/* The Oak Path logo on a round white badge, like every other Book demo button. */}
+              <span className="grid size-[52px] shrink-0 place-items-center overflow-hidden rounded-full bg-white ring-2 ring-sun/70">
+                <LogoMark size={34} />
               </span>
               Book demo
             </Link>
