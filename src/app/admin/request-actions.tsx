@@ -1,6 +1,7 @@
 "use client";
 
-import { Check, Copy, Mail, Send, Sprout } from "lucide-react";
+import { Check, Copy, Mail, Send } from "lucide-react";
+import { LogoMark } from "@/components/logo-mark";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
@@ -91,9 +92,7 @@ export function RequestActions(p: Props) {
             // eslint-disable-next-line @next/next/no-img-element
             <img src={p.logoUrl} alt="Their logo" className="size-9 rounded-md bg-white object-contain p-0.5" />
           ) : (
-            <span className="grid size-9 place-items-center rounded-full" style={{ background: accent, color: primary }}>
-              <Sprout className="size-5" />
-            </span>
+            <LogoMark size={36} />
           )}
           <span className="font-heading text-[17px]">{p.farmName}</span>
         </div>

@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Installed agent skills (npx skills add): not our code.
+    ".agents/**",
+    ".claude/**",
   ]),
 ]);
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Sprout } from "lucide-react";
+import { LogoMark } from "@/components/logo-mark";
 import { useForm, useWatch } from "react-hook-form";
 import type { z } from "zod";
 import { FormError, FormField, FormOk, SelectField } from "@/components/form-field";
@@ -82,9 +82,7 @@ export function SettingsForm({ initial }: { initial: Values }) {
               // eslint-disable-next-line @next/next/no-img-element
               <img src={logoUrl} alt="" width={44} height={44} className="size-11 object-contain" />
             ) : (
-              <span className="grid size-11 place-items-center rounded-full" style={{ background: accent || DEFAULT_ACCENT, color: primary || DEFAULT_PRIMARY }}>
-                <Sprout className="size-6" />
-              </span>
+              <LogoMark size={44} />
             )}
             <span className="font-heading text-[22px] text-white">{name || "Farm name"}</span>
           </div>

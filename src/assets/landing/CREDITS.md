@@ -10,3 +10,9 @@ All free to use commercially, no attribution required. Credited here anyway.
 | eggs.jpg | https://unsplash.com/photos/a-person-reaching-for-an-egg-in-a-carton-rY56zxvWnKs | Creab ThePolymath (Unsplash) | Unsplash License |
 | okra-market.jpg | https://www.pexels.com/photo/local-market-vendor-arranging-fresh-okra-in-kawo-nigeria-38524672/ | shurhabil-bukhari (Pexels) | Pexels License |
 | rice-field.jpg | https://www.pexels.com/photo/nigerian-farmer-working-in-rice-field-41286144/ | beelal01 (Pexels) | Pexels License |
+| kinds/poultry.jpg | https://unsplash.com/photos/selective-focus-photography-of-brown-hen-auijD19Byq8 | Ben Moreland (Unsplash) | Unsplash License |
+| kinds/fish.jpg | https://www.pexels.com/photo/fishes-swimming-on-a-pond-7509417/ | NC Farm Bureau (Pexels) | Pexels License |
+| kinds/crops.jpg | https://www.pexels.com/photo/cassava-root-crops-in-close-up-photography-7543161/ | Daniel Dan (Pexels) | Pexels License |
+| kinds/piggery.jpg | https://www.pexels.com/photo/close-photo-of-pig-110815/ | Mali (Pexels) | Pexels License |
+| kinds/cattle.jpg | https://www.pexels.com/photo/a-close-up-of-a-cow-with-horns-27950867/ | kaypics (Pexels) | Pexels License |
+| kinds/mixed.jpg | https://www.pexels.com/photo/farmer-with-cows-in-village-20407614/ | Aisha Hamasani (Pexels) | Pexels License |

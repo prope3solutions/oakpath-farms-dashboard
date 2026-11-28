@@ -16,7 +16,6 @@ export function SiteFooter() {
           <Link href="/#owners" className="hover:text-white">For owners</Link>
           <Link href="/#how-it-works" className="hover:text-white">How it works</Link>
           <Link href="/#staff" className="hover:text-white">For staff</Link>
-          <Link href="/#faq" className="hover:text-white">Questions</Link>
         </nav>
       </div>
       <div className="border-t border-white/10">
