@@ -11,12 +11,15 @@ import mixed from "@/assets/landing/kinds/mixed.jpg";
 import piggery from "@/assets/landing/kinds/piggery.jpg";
 import poultry from "@/assets/landing/kinds/poultry.jpg";
 import pepperFarmer from "@/assets/landing/pepper-farmer.jpg";
+import riceField from "@/assets/landing/rice-field.jpg";
 import tomatoHarvest from "@/assets/landing/tomato-harvest.jpg";
+import { HeroSlides, type Slide } from "@/components/site/hero-slides";
+import { KindsMarquee } from "@/components/site/kinds-marquee";
 import { PhoneMock } from "@/components/site/mocks";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
 import { getSessionUser } from "@/lib/auth";
-import { APP_NAME } from "@/lib/app-config";
+import { APP_LOGO, APP_NAME } from "@/lib/app-config";
 import { homeFor, requireFarm } from "@/lib/farm";
 
 export const metadata: Metadata = {
@@ -33,17 +36,57 @@ const KINDS = [
   { label: "Mixed farms", photo: mixed },
 ];
 
-const OWNER_POINTS = ["Money in, money out, profit", "What is running low", "Who owes you", "What each worker did"];
-const STAFF_POINTS = ["Stock in and out", "Sales and expenses", "Eggs, feed and vaccines", "Tasks done"];
-
-const STEPS = [
-  { n: "1", title: "Book a demo", body: "Tell us about your farm. It takes 2 minutes." },
-  { n: "2", title: "We set it up", body: "Your name, your logo, your colours." },
-  { n: "3", title: "Open your link", body: "Choose a password. Invite your staff." },
+// What the platform does, one bold line per photo.
+const SLIDES: Slide[] = [
+  { photo: pepperFarmer, alt: "A farmer walking through a field of ripe peppers", line: "Know your stock.", position: "50% 68%" },
+  { photo: tomatoHarvest, alt: "Farmers smiling beside baskets of tomatoes", line: "See who owes you." },
+  { photo: eggs, alt: "A hand picking a fresh egg from stacked trays", line: "Log eggs and vaccines.", position: "50% 35%" },
+  { photo: farmerTomatoes, alt: "A farmer holding fresh tomatoes in her field", line: "See what each worker did." },
 ];
 
-// Shared button looks. They step down a little when pressed.
+const OWNER_POINTS = ["Money in, money out, profit", "Stock running low", "Who owes you", "What each worker did"];
+const STAFF_POINTS = ["Big buttons, plain words", "Works on slow networks", "Never saves twice", "Sees only their own work"];
+
+const FEATURES = [
+  { term: "Stock", text: "every bag in and out" },
+  { term: "Sales", text: "who paid, who owes" },
+  { term: "Expenses", text: "where the money goes" },
+  { term: "Fields", text: "planting to harvest" },
+  { term: "Animals", text: "eggs, deaths, vaccines" },
+  { term: "Salaries", text: "tick paid each month" },
+  { term: "Team", text: "who did what" },
+  { term: "Photos", text: "receipts and sick animals" },
+];
+
+const SAFE_POINTS = ["Every change shows who and when", "Mistakes are undone, never erased", "Each farm's records are private"];
+
+const STEPS = [
+  { n: "1", title: "Tell us about your farm", body: "Under a minute." },
+  { n: "2", title: "We set it up", body: "Your name, logo and colours." },
+  { n: "3", title: "Open your link", body: "Choose a password. Add your staff." },
+];
+
+const FAQ = [
+  { q: "Do my staff need training?", a: "No. They get five big buttons with plain words." },
+  { q: "What if the network is bad?", a: "Pages are small and load fast. Tapping Save twice never saves twice." },
+  { q: "How much does it cost?", a: "We agree a price with you on the demo call." },
+];
+
+// Shared button look: steps down a little when pressed.
 const BTN = "inline-flex h-13 items-center rounded-full px-7 text-[16px] font-semibold transition-[transform,background-color] duration-200 ease-out active:scale-[0.97]";
+
+function Bullets({ items, tone = "dark" }: { items: string[]; tone?: "dark" | "light" }) {
+  return (
+    <ul className="grid gap-2.5 text-[17px]">
+      {items.map((t) => (
+        <li key={t} className="flex gap-3">
+          <span aria-hidden="true" className="mt-[0.55em] size-1.5 shrink-0 rounded-full bg-sun" />
+          <span className={tone === "light" ? "text-white" : "text-ink"}>{t}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 export default async function Landing() {
   // Signed-in people go straight to their own screen.
@@ -56,87 +99,128 @@ export default async function Landing() {
     <div className="flex min-h-full flex-col bg-canvas">
       {/* ------------------------------------------------------------------ Hero */}
       <section className="relative overflow-hidden bg-forest text-white">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0"
-          style={{ background: "radial-gradient(60% 55% at 85% 35%, rgba(76,176,74,.28), transparent 70%), radial-gradient(40% 40% at 0% 100%, rgba(176,203,56,.14), transparent 70%)" }}
-        />
+        {/* A faded photo instead of flat green. */}
+        <Image src={riceField} alt="" aria-hidden="true" priority sizes="100vw" className="object-cover object-[50%_35%] opacity-80" fill />
+        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-forest/95 via-forest/75 to-forest/5" />
+        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-forest via-transparent to-forest/40" />
         <SiteHeader />
 
-        <div className="relative mx-auto grid max-w-[1200px] items-center gap-12 px-4 pt-8 pb-20 sm:px-6 lg:grid-cols-[1.1fr_0.9fr] lg:pt-14 lg:pb-28">
+        <div className="relative mx-auto grid max-w-[1200px] items-center gap-12 px-4 pt-8 pb-20 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:pt-14 lg:pb-28">
           <div className="animate-in fade-in slide-in-from-bottom-4 duration-700 ease-out">
             <p className="text-[14px] font-bold tracking-[0.14em] text-lime uppercase">For farms in Nigeria</p>
             <h1 className="mt-4 text-[44px] leading-[1.04] font-medium sm:text-[60px] lg:text-[68px]">Your farm records, on your phone.</h1>
-            <p className="mt-6 max-w-[500px] text-[19px] leading-relaxed text-[#cfe0cc]">Staff record stock, sales and work in a few taps. You see everything, live.</p>
+            <p className="mt-6 max-w-[500px] text-[19px] leading-relaxed text-[#d7e6d3]">Staff record stock, sales and work in a few taps. You see everything, live.</p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link href="/demo" className={`${BTN} bg-sun text-forest shadow-[0_10px_30px_-10px_rgba(255,201,84,.7)] hover:bg-[#ffd36e]`}>
                 Book a demo
               </Link>
-              <Link href="/login" className={`${BTN} border border-white/25 text-white hover:bg-white/10`}>
+              <Link href="/login" className={`${BTN} border border-white/30 text-white hover:bg-white/10`}>
                 Partner login
               </Link>
             </div>
-            <p className="mt-8 text-[15px] text-[#b9cdb9]">Works on slow networks. No training needed.</p>
+            <p className="mt-8 text-[15px] text-[#c4d6c1]">Works on slow networks. No training needed.</p>
           </div>
 
-          <div className="relative mx-auto w-full max-w-[520px] animate-in fade-in slide-in-from-bottom-6 duration-1000 ease-out lg:mx-0 lg:ml-auto">
-            <div className="relative aspect-[4/5] overflow-hidden rounded-[28px] ring-1 ring-white/10 sm:aspect-[5/6]">
-              <Image src={pepperFarmer} alt="A farmer walking through a field of ripe peppers" placeholder="blur" priority sizes="(min-width: 1024px) 520px, 100vw" className="object-cover object-[50%_68%]" fill />
-              <div className="absolute inset-0 bg-gradient-to-t from-forest/60 via-transparent to-transparent" />
-            </div>
-            <PhoneMock className="absolute -bottom-10 -left-3 hidden scale-90 sm:block lg:-left-8 lg:scale-100 xl:-left-12" />
+          <div className="mx-auto w-full max-w-[520px] animate-in fade-in slide-in-from-bottom-6 duration-1000 ease-out lg:mx-0 lg:ml-auto">
+            <HeroSlides slides={SLIDES} />
           </div>
         </div>
       </section>
 
       {/* ----------------------------------------------------------- Farm kinds */}
-      <section aria-label="Kinds of farm" className="border-b bg-white">
-        <div className="mx-auto max-w-[1200px] px-4 py-10 sm:px-6">
-          <ul className="grid grid-cols-3 gap-x-4 gap-y-7 sm:grid-cols-6">
-            {KINDS.map(({ label, photo }) => (
-              <li key={label} className="group flex flex-col items-center gap-3 text-center">
-                <span className="relative block size-[88px] overflow-hidden rounded-full ring-2 ring-line sm:size-[104px]">
-                  <Image src={photo} alt="" sizes="104px" className="object-cover transition-transform duration-300 ease-out group-hover:scale-[1.04]" fill />
+      <section className="border-b bg-white py-10">
+        <KindsMarquee kinds={KINDS} />
+      </section>
+
+      {/* ---------------------------------------------------------------- Owners */}
+      <section id="owners" className="scroll-mt-4">
+        <div className="mx-auto max-w-[1200px] px-4 py-20 sm:px-6 lg:py-24">
+          <div className="relative overflow-hidden rounded-[32px] bg-forest text-white">
+            <Image src={riceField} alt="" aria-hidden="true" sizes="(min-width: 1200px) 1200px, 100vw" className="object-cover object-[50%_75%] opacity-60" fill />
+            <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-br from-forest/95 via-forest/80 to-forest/55" />
+            <div className="relative grid gap-10 p-7 sm:p-12 lg:grid-cols-[1fr_0.9fr] lg:items-center">
+              <div>
+                <p className="text-[14px] font-bold tracking-[0.14em] text-lime uppercase">For owners</p>
+                <h2 className="mt-3 text-[38px] leading-[1.08] sm:text-[48px]">See your farm without being there.</h2>
+                <div className="mt-8">
+                  <Bullets items={OWNER_POINTS} tone="light" />
+                </div>
+              </div>
+
+              {/* Calm numbers: cream, sun and white only. */}
+              <div className="rounded-[24px] bg-white/10 p-6 ring-1 ring-white/20 backdrop-blur-md sm:p-8">
+                <p className="text-[13px] font-semibold tracking-wide text-white/70 uppercase">Last 30 days · example</p>
+                <dl className="mt-5 grid gap-5 min-[480px]:grid-cols-3 min-[480px]:gap-4">
+                  {[
+                    ["Money in", "₦4.82M", false],
+                    ["Money out", "₦2.31M", false],
+                    ["Profit", "₦2.51M", true],
+                  ].map(([k, v, hot]) => (
+                    <div key={String(k)} className="flex items-baseline justify-between gap-4 min-[480px]:block">
+                      <dt className="text-[13px] text-white/70">{k}</dt>
+                      <dd className={`font-heading text-[30px] leading-none font-semibold tabular-nums min-[480px]:mt-1 sm:text-[34px] ${hot ? "text-sun" : "text-white"}`}>{v}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <div aria-hidden="true" className="mt-7 flex h-24 items-end gap-1.5">
+                  {[42, 55, 48, 63, 58, 72, 66, 81, 77, 88, 84, 95].map((h, i, a) => (
+                    <span key={i} className={`flex-1 rounded-t-[3px] ${i === a.length - 1 ? "bg-sun" : "bg-white/45"}`} style={{ height: `${h}%` }} />
+                  ))}
+                </div>
+                <p className="mt-6 text-[15px] text-white/85">Layer mash: 5 days left. One customer owes ₦320,000.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ----------------------------------------------------------------- Staff */}
+      <section id="staff" className="scroll-mt-4 bg-white">
+        <div className="mx-auto grid max-w-[1200px] items-center gap-12 px-4 py-20 sm:px-6 lg:grid-cols-2 lg:py-24">
+          <div>
+            <p className="text-[14px] font-bold tracking-[0.14em] text-leaf uppercase">For staff</p>
+            <h2 className="mt-3 text-[38px] leading-[1.08] text-forest sm:text-[48px]">Five big buttons. Nothing to learn.</h2>
+            <div className="mt-8">
+              <Bullets items={STAFF_POINTS} />
+            </div>
+          </div>
+          <div className="group relative mx-auto w-full max-w-[520px]">
+            <div className="relative aspect-[4/5] overflow-hidden rounded-[28px]">
+              <Image src={eggs} alt="A hand picking a fresh egg from stacked trays" placeholder="blur" sizes="(min-width: 1024px) 520px, 100vw" className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]" fill />
+            </div>
+            <PhoneMock className="absolute -bottom-8 left-1/2 -translate-x-1/2 sm:right-[-20px] sm:left-auto sm:translate-x-0" />
+          </div>
+        </div>
+      </section>
+
+      {/* ---------------------------------------------------------- What it does */}
+      <section className="pt-28 pb-20 lg:pb-24">
+        <div className="mx-auto max-w-[1200px] px-4 sm:px-6">
+          <h2 className="text-[38px] leading-[1.08] text-forest sm:text-[48px]">One app for the whole farm.</h2>
+          <ul className="mt-10 grid gap-x-12 gap-y-4 text-[18px] sm:grid-cols-2">
+            {FEATURES.map((f) => (
+              <li key={f.term} className="flex gap-3 border-b border-line pb-4">
+                <span aria-hidden="true" className="mt-[0.6em] size-1.5 shrink-0 rounded-full bg-leaf" />
+                <span>
+                  <b className="font-semibold text-forest">{f.term}</b>
+                  <span className="text-muted-foreground"> · {f.text}</span>
                 </span>
-                <span className="text-[15px] leading-tight font-semibold text-forest">{label}</span>
               </li>
             ))}
           </ul>
         </div>
       </section>
 
-      {/* ----------------------------------------------- Owners and staff */}
-      <section id="owners" className="scroll-mt-4">
-        <div className="mx-auto grid max-w-[1200px] gap-5 px-4 py-20 sm:px-6 lg:grid-cols-2 lg:py-24">
-          <article className="group overflow-hidden rounded-[28px] border bg-white transition-transform duration-200 ease-out hover:-translate-y-0.5">
-            <div className="relative aspect-[16/10] overflow-hidden">
-              <Image src={farmerTomatoes} alt="A farmer holding fresh tomatoes in her field" placeholder="blur" sizes="(min-width: 1024px) 560px, 100vw" className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]" fill />
-            </div>
-            <div className="p-7">
-              <h2 className="text-[32px] leading-tight text-forest">Owners</h2>
-              <p className="mt-1 text-[18px] text-muted-foreground">See your whole farm.</p>
-              <ul className="mt-5 grid gap-1.5 text-[16px]">
-                {OWNER_POINTS.map((t) => (
-                  <li key={t}>{t}</li>
-                ))}
-              </ul>
-            </div>
-          </article>
-
-          <article id="staff" className="group scroll-mt-4 overflow-hidden rounded-[28px] border bg-white transition-transform duration-200 ease-out hover:-translate-y-0.5">
-            <div className="relative aspect-[16/10] overflow-hidden">
-              <Image src={eggs} alt="A hand picking a fresh egg from stacked trays" placeholder="blur" sizes="(min-width: 1024px) 560px, 100vw" className="object-cover object-[50%_35%] transition-transform duration-500 ease-out group-hover:scale-[1.03]" fill />
-            </div>
-            <div className="p-7">
-              <h2 className="text-[32px] leading-tight text-forest">Staff</h2>
-              <p className="mt-1 text-[18px] text-muted-foreground">Big buttons. No training.</p>
-              <ul className="mt-5 grid gap-1.5 text-[16px]">
-                {STAFF_POINTS.map((t) => (
-                  <li key={t}>{t}</li>
-                ))}
-              </ul>
-            </div>
-          </article>
+      {/* ---------------------------------------------------------------- Safety */}
+      <section className="relative isolate overflow-hidden bg-forest text-white">
+        {/* The logo, faded, instead of flat green. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={APP_LOGO} alt="" aria-hidden="true" className="pointer-events-none absolute -top-24 -right-24 -z-10 size-[560px] object-contain opacity-[0.07]" />
+        <div className="mx-auto max-w-[1200px] px-4 py-20 sm:px-6 lg:py-24">
+          <h2 className="max-w-[620px] text-[38px] leading-[1.08] sm:text-[48px]">Nothing changes in secret.</h2>
+          <div className="mt-8">
+            <Bullets items={SAFE_POINTS} tone="light" />
+          </div>
         </div>
       </section>
 
@@ -144,7 +228,7 @@ export default async function Landing() {
       <section id="how-it-works" className="scroll-mt-4 bg-white">
         <div className="mx-auto grid max-w-[1200px] items-center gap-12 px-4 py-20 sm:px-6 lg:grid-cols-2 lg:py-24">
           <div>
-            <h2 className="text-[40px] leading-tight text-forest sm:text-[48px]">Start in 3 steps.</h2>
+            <h2 className="text-[38px] leading-[1.08] text-forest sm:text-[48px]">Set up in under a minute.</h2>
             <ol className="mt-9 grid gap-7">
               {STEPS.map((s) => (
                 <li key={s.n} className="flex gap-5">
@@ -162,6 +246,24 @@ export default async function Landing() {
           </div>
           <div className="group relative aspect-[4/3] overflow-hidden rounded-[28px]">
             <Image src={tomatoHarvest} alt="Farmers smiling beside baskets of tomatoes" placeholder="blur" sizes="(min-width: 1024px) 560px, 100vw" className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]" fill />
+          </div>
+        </div>
+      </section>
+
+      {/* ------------------------------------------------------------------- FAQ */}
+      <section id="faq" className="scroll-mt-4">
+        <div className="mx-auto max-w-[820px] px-4 py-20 sm:px-6 lg:py-24">
+          <h2 className="text-[38px] leading-[1.08] text-forest sm:text-[48px]">Questions</h2>
+          <div className="mt-8 divide-y rounded-2xl border bg-white">
+            {FAQ.map((f) => (
+              <details key={f.q} className="group px-5 sm:px-6">
+                <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 text-[18px] font-semibold text-forest [&::-webkit-details-marker]:hidden">
+                  {f.q}
+                  <span aria-hidden="true" className="text-[24px] leading-none font-normal text-leaf transition-transform duration-200 ease-out group-open:rotate-45">+</span>
+                </summary>
+                <p className="pb-5 text-[16px] text-muted-foreground">{f.a}</p>
+              </details>
+            ))}
           </div>
         </div>
       </section>

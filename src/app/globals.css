@@ -203,3 +203,51 @@
 @media (prefers-reduced-motion: reduce) {
   .sun-mark { animation: none; }
 }
+
+/* Farm-kinds marquee on the landing page: drifts left to right, pauses on hover. */
+@keyframes marquee-right {
+  from { transform: translateX(-50%); }
+  to   { transform: translateX(0); }
+}
+.marquee-track { animation: marquee-right 60s linear infinite; }
+.marquee:hover .marquee-track,
+.marquee:focus-within .marquee-track { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track { animation: none; }
+}
+
+/*
+  Calm "Saved" confirmation for the phone picture: a soft ring spreads, the disc
+  settles in, the tick draws itself, the word slides in. One slow loop.
+  Only transform and opacity (plus the tick's stroke) move.
+*/
+@keyframes confirm-disc {
+  0%   { transform: scale(0.6); opacity: 0; }
+  7%   { transform: scale(1.06); opacity: 1; }
+  11%  { transform: scale(1); }
+  88%  { transform: scale(1); opacity: 1; }
+  100% { transform: scale(1); opacity: 0; }
+}
+@keyframes confirm-tick {
+  0%, 8% { stroke-dashoffset: 22; }
+  20%, 100% { stroke-dashoffset: 0; }
+}
+@keyframes confirm-ring {
+  0%, 6% { transform: scale(1); opacity: 0; }
+  8%     { opacity: 0.35; }
+  38%    { transform: scale(2.2); opacity: 0; }
+  100%   { transform: scale(2.2); opacity: 0; }
+}
+@keyframes confirm-label {
+  0%, 12% { opacity: 0; transform: translateX(-6px); }
+  26%, 88% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: none; }
+}
+.confirm-disc  { animation: confirm-disc 5.2s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+.confirm-ring  { animation: confirm-ring 5.2s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+.confirm-tick  { stroke-dasharray: 22; animation: confirm-tick 5.2s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+.confirm-label { animation: confirm-label 5.2s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .confirm-disc, .confirm-tick, .confirm-label { animation: none; }
+  .confirm-ring { animation: none; opacity: 0; }
+}
