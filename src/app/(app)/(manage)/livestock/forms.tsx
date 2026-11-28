@@ -12,11 +12,15 @@ import { createGroupAction, updateGroupAction } from "./actions";
 type Values = z.input<typeof livestockSchema>;
 const empty: Values = { name: "", kind: "", headCount: "", status: "healthy", notes: "" };
 
-export function GroupForm({ group }: { group?: { id: string } & Values }) {
+/** Add or edit a group. `onSaved` runs after a successful save (e.g. to close a popup). */
+export function GroupForm({ group, onSaved }: { group?: { id: string } & Values; onSaved?: () => void }) {
   const form = useForm<Values>({ resolver: zodResolver(livestockSchema), defaultValues: group ?? empty });
   const { pending, error, message, submit } = useSubmit(
     group ? updateGroupAction.bind(null, group.id) : createGroupAction,
-    () => !group && form.reset(empty),
+    () => {
+      if (!group) form.reset(empty);
+      onSaved?.();
+    },
   );
   const e = form.formState.errors;
   return (

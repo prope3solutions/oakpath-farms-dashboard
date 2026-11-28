@@ -7,7 +7,7 @@ export function AuthShell({ title, intro, children }: { title: string; intro?: R
     <div className="flex flex-1 flex-col bg-canvas">
       <header className="bg-forest px-4 pt-10 pb-16 text-center text-white">
         <Link href="/" className="inline-flex" aria-label="Home">
-          <PlatformMark />
+          <PlatformMark size="lg" />
         </Link>
       </header>
       <main className="-mt-10 flex flex-1 items-start justify-center px-4 pb-10">

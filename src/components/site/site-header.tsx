@@ -13,7 +13,7 @@ export function SiteHeader() {
     <header className="relative z-20">
       <div className="mx-auto flex h-[76px] max-w-[1200px] items-center justify-between gap-2 px-4 sm:px-6">
         <Link href="/" className="min-w-0 rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-sun/60" aria-label="Home">
-          <PlatformMark />
+          <PlatformMark size="lg" />
         </Link>
         <nav aria-label="Main" className="flex shrink-0 items-center gap-1 sm:gap-2">
           <ul className="mr-2 hidden items-center gap-1 lg:flex">
