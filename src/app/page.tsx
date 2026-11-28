@@ -16,6 +16,7 @@ import stockBags from "@/assets/landing/stock-bags.jpg";
 import tomatoHarvest from "@/assets/landing/tomato-harvest.jpg";
 import { Faq } from "@/components/site/faq";
 import { HistoryMock } from "@/components/site/history-mock";
+import { LogoMark } from "@/components/logo-mark";
 import { KindsMarquee } from "@/components/site/kinds-marquee";
 import { PhotoStack, type StackCard } from "@/components/site/photo-stack";
 import { PhoneMock } from "@/components/site/mocks";
@@ -256,7 +257,7 @@ export default async function Landing() {
 
       {/* -------------------------------------------------------- How it works */}
       <section id="how-it-works" className="scroll-mt-4 bg-white">
-        <div className="mx-auto max-w-[1200px] px-4 py-20 sm:px-6 lg:py-24">
+        <div className="mx-auto max-w-[1200px] px-4 pt-20 pb-12 sm:px-6 lg:pt-24 lg:pb-14">
           {/* The photo is as tall as the text beside it, and not wider than it needs to be. */}
           <div className="grid gap-12 lg:grid-cols-[1fr_0.72fr] lg:items-stretch">
             <div>
@@ -279,10 +280,16 @@ export default async function Landing() {
           </div>
 
           <div className="mt-12 flex justify-center">
-            <Link href="/demo" className={`${BTN} bg-forest text-white hover:bg-forest-2 max-lg:h-16 max-lg:gap-3 max-lg:py-1.5 max-lg:pr-7 max-lg:pl-1.5`}>
-              {/* On phones a small round photo sits in the button instead of the big picture. */}
-              <span className="relative size-[52px] shrink-0 overflow-hidden rounded-full ring-2 ring-white/40 lg:hidden">
-                <Image src={tomatoHarvest} alt="" aria-hidden="true" sizes="52px" className="object-cover object-[50%_30%]" fill />
+            <Link
+              href="/demo"
+              className="group/btn inline-flex h-[68px] items-center gap-4 rounded-full bg-forest py-2 pr-9 pl-2 text-[18px] font-semibold text-white shadow-[0_18px_36px_-14px_rgba(13,59,30,.7)] ring-1 ring-forest-2 transition-[transform,box-shadow,background-color] duration-200 ease-out hover:-translate-y-0.5 hover:bg-forest-2 hover:shadow-[0_22px_40px_-14px_rgba(13,59,30,.75)] active:scale-[0.97]"
+            >
+              {/* A round badge on the left: the farm photo on phones, the Oak Path logo from laptops up. */}
+              <span className="relative grid size-[52px] shrink-0 place-items-center overflow-hidden rounded-full bg-white ring-2 ring-sun/70">
+                <span className="absolute inset-0 lg:hidden">
+                  <Image src={tomatoHarvest} alt="" aria-hidden="true" sizes="52px" className="object-cover object-[50%_30%]" fill />
+                </span>
+                <LogoMark size={34} className="hidden lg:block" />
               </span>
               Book a demo
             </Link>
@@ -293,7 +300,7 @@ export default async function Landing() {
       {/* ------------------------------------------------------------------- FAQ */}
       <section id="faq" className="scroll-mt-4">
         <div className="mx-auto max-w-[820px] px-4 py-20 sm:px-6 lg:py-24">
-          <h2 className="text-[38px] leading-[1.08] text-forest sm:text-[48px]">Questions</h2>
+          <h2 className="text-[38px] leading-[1.08] text-forest sm:text-[48px]">What you need to know</h2>
           <div className="mt-8">
             <Faq items={FAQ} />
           </div>
