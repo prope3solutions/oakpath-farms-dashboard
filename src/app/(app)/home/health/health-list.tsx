@@ -4,11 +4,12 @@ import { Check } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { FormError, FormField, SelectField } from "@/components/form-field";
+import { PhotoPicker } from "@/components/photo-picker";
 import { Button } from "@/components/ui/button";
 import { EntryHeader, issuesByPath, newEntryId } from "@/components/worker/entry-ui";
 import { withUnit } from "@/lib/money";
 import { doseSchema } from "@/lib/validation";
-import { giveDoseAction } from "../actions";
+import { giveDoseAction, uploadPhotoAction } from "../actions";
 import type { StockItem } from "../stock-form";
 
 export type Dose = {
@@ -80,6 +81,7 @@ function DoseCard({ dose, items, open, onOpen, onGiven }: { dose: Dose; items: S
   const [v, setV] = useState({ itemId: dose.itemId ?? "", quantity: "", note: "" });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string>();
+  const [photo, setPhoto] = useState<string | null>(null);
   const item = items.find((i) => i.id === v.itemId);
   const dueWindow = dose.dueFrom === dose.dueTo ? fmt(dose.dueFrom) : `${fmt(dose.dueFrom)} to ${fmt(dose.dueTo)}`;
 
@@ -90,7 +92,7 @@ function DoseCard({ dose, items, open, onOpen, onGiven }: { dose: Dose; items: S
     setErrors({});
     setError(undefined);
     start(async () => {
-      const r = await giveDoseAction(payload);
+      const r = await giveDoseAction(payload, photo ?? undefined);
       if (!r.ok) return setError(r.error);
       onGiven();
       router.refresh();
@@ -136,6 +138,7 @@ function DoseCard({ dose, items, open, onOpen, onGiven }: { dose: Dose; items: S
             />
           ) : null}
           <FormField id={`d-note-${dose.stepId}-${dose.groupId}`} label="Note (optional)" value={v.note} onChange={(e) => setV((now) => ({ ...now, note: e.target.value }))} />
+          <PhotoPicker label="Photo (optional): the vaccine bottle or label" upload={uploadPhotoAction} onChange={setPhoto} />
           <FormError>{error}</FormError>
           <div className="grid grid-cols-2 gap-2">
             <Button type="button" size="touch" disabled={pending} onClick={save}>

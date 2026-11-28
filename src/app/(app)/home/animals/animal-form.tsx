@@ -3,12 +3,13 @@
 import { Plus } from "lucide-react";
 import { useState, useTransition } from "react";
 import { FormError, FormField, SelectField } from "@/components/form-field";
+import { PhotoPicker } from "@/components/photo-picker";
 import { Button } from "@/components/ui/button";
 import { ChoiceCards, EntryHeader, issuesByPath, newEntryId, SaveBar, SavedPanel } from "@/components/worker/entry-ui";
 import { withUnit } from "@/lib/money";
 import { livestockDaySchema } from "@/lib/validation";
 import type { StockItem } from "../stock-form";
-import { type BatchResult, recordAnimalDay } from "../actions";
+import { type BatchResult, recordAnimalDay, uploadPhotoAction } from "../actions";
 import type { AnimalGroup } from "../data";
 
 // Egg boxes show by default for groups that sound like they lay eggs.
@@ -28,6 +29,7 @@ export function AnimalForm({ groups, items }: { groups: AnimalGroup[]; items: St
   const [v, setV] = useState(blank);
   const [showEggs, setShowEggs] = useState(false);
   const [showMore, setShowMore] = useState(false);
+  const [photo, setPhoto] = useState<string | null>(null);
   const set = (k: keyof ReturnType<typeof blank>) => (e: { target: { value: string } }) => setV((now) => ({ ...now, [k]: e.target.value }));
 
   const group = groups.find((g) => g.id === groupId);
@@ -46,7 +48,7 @@ export function AnimalForm({ groups, items }: { groups: AnimalGroup[]; items: St
     }
     setErrors({});
     startTransition(async () => {
-      const result = await recordAnimalDay(payload);
+      const result = await recordAnimalDay(payload, photo ?? undefined);
       if (result.ok) setSaved({ ...result, group: group?.name ?? "" });
       else setError(result.error);
     });
@@ -71,6 +73,7 @@ export function AnimalForm({ groups, items }: { groups: AnimalGroup[]; items: St
             setGroupId("");
             setShowEggs(false);
             setShowMore(false);
+            setPhoto(null);
             setSaved(undefined);
           }}
         />
@@ -177,6 +180,7 @@ export function AnimalForm({ groups, items }: { groups: AnimalGroup[]; items: St
               </Button>
             )}
 
+            <PhotoPicker label="Photo (optional): a sick bird, a broken drinker" upload={uploadPhotoAction} onChange={setPhoto} />
             <FormError>{error}</FormError>
             <SaveBar pending={pending} label="Save record" />
           </>

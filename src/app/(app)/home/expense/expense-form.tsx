@@ -5,10 +5,11 @@ import { useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
 import { FormError, FormField } from "@/components/form-field";
+import { PhotoPicker } from "@/components/photo-picker";
 import { ChoiceCards, EntryHeader, newEntryId, NoteField, SaveBar, SavedPanel } from "@/components/worker/entry-ui";
 import { naira, parseNairaToKobo } from "@/lib/money";
 import { expenseSchema } from "@/lib/validation";
-import { recordExpense, type SaveResult } from "../actions";
+import { recordExpense, type SaveResult, uploadPhotoAction } from "../actions";
 
 type Values = z.input<typeof expenseSchema>;
 const OTHER = "__other__";
@@ -23,13 +24,16 @@ export function ExpenseForm({ categories, onClose }: { categories: string[]; onC
   const [saved, setSaved] = useState<Extract<SaveResult, { ok: true }>>();
   const [error, setError] = useState<string>();
   const [pick, setPick] = useState("");
+  const [photo, setPhoto] = useState<string | null>(null);
+  // A new picker each time the form is cleared.
+  const [photoKey, setPhotoKey] = useState(0);
   const form = useForm<Values, unknown, z.output<typeof expenseSchema>>({ resolver: zodResolver(expenseSchema), defaultValues: blank() });
 
   const onSubmit = form.handleSubmit(() => {
     setError(undefined);
     startTransition(async () => {
       const values = form.getValues();
-      const result = await recordExpense(values);
+      const result = await recordExpense(values, photo ?? undefined);
       const kobo = parseNairaToKobo(values.amount);
       if (result.ok) setSaved({ ...result, message: `${values.description}, ${kobo !== null ? naira(kobo) : ""}`, detail: values.category });
       else setError(result.error);
@@ -40,7 +44,7 @@ export function ExpenseForm({ categories, onClose }: { categories: string[]; onC
     return (
       <>
         {onClose ? null : <EntryHeader title="Record expense" />}
-        <SavedPanel message={saved.message} detail={saved.detail} againLabel="Record another expense" onDone={onClose} onAgain={() => { form.reset(blank()); setPick(""); setSaved(undefined); }} />
+        <SavedPanel message={saved.message} detail={saved.detail} againLabel="Record another expense" onDone={onClose} onAgain={() => { form.reset(blank()); setPick(""); setPhoto(null); setPhotoKey((k) => k + 1); setSaved(undefined); }} />
       </>
     );
   }
@@ -73,6 +77,7 @@ export function ExpenseForm({ categories, onClose }: { categories: string[]; onC
         <FormField id="description" label="What was it for?" autoComplete="off" placeholder="e.g. Diesel for generator" error={errors.description?.message} {...form.register("description")} />
         <FormField id="amount" label="How much (₦)?" inputMode="decimal" autoComplete="off" className="h-14 text-xl font-semibold" error={errors.amount?.message} {...form.register("amount")} />
         <NoteField id="note" register={form.register("note")} />
+        <PhotoPicker key={photoKey} label="Photo of the receipt (optional)" upload={uploadPhotoAction} onChange={setPhoto} />
         <FormError>{error}</FormError>
         <SaveBar pending={pending} label="Save expense" />
       </form>

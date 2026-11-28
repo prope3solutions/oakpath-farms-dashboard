@@ -5,6 +5,8 @@ import { BackLink, Card, Empty, Pill, Screen } from "@/components/manage/ui";
 import { requireFarm } from "@/lib/farm";
 import { createClient } from "@/lib/supabase/server";
 import { CountBars } from "@/components/charts/count-bars";
+import { PhotoThumb } from "@/components/photo-picker";
+import { loadPhotos } from "@/lib/photos";
 import { todayIn } from "@/lib/periods";
 import { archiveGroupAction, voidRecordAction } from "../actions";
 import { GroupForm } from "../forms";
@@ -45,6 +47,7 @@ export default async function GroupPage({ params }: PageProps<"/livestock/[id]">
   const eggsOn = (d: string) => live.filter((r) => r.recorded_on === d).reduce((t, r) => t + (r.eggs ?? 0), 0);
   const eggValues = days.map(eggsOn);
   const hasEggs = eggValues.some((v) => v > 0);
+  const photos = await loadPhotos(farm.id, "livestock_record", (records ?? []).slice(0, 20).map((r) => r.id));
 
   return (
     <Screen>
@@ -79,6 +82,7 @@ export default async function GroupPage({ params }: PageProps<"/livestock/[id]">
                           {fmt(`${r.recorded_on}T12:00:00Z`)} · {r.person?.full_name || "Staff"}
                         </small>
                       </span>
+                      {photos.get(r.id) ? <PhotoThumb url={photos.get(r.id) as string} /> : null}
                       {r.deleted_at ? null : (
                         <ActionButton action={voidRecordAction.bind(null, r.id)} confirm="Undo this record? Deaths go back on the count and feed goes back in stock." variant="ghost">
                           Undo

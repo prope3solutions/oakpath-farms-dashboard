@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { naira, withUnit } from "@/lib/money";
 import { isManager, requireFarm } from "@/lib/farm";
+import { isFarmPhotoPath, type PhotoUpload, uploadPhoto } from "@/lib/storage";
 import { createClient } from "@/lib/supabase/server";
 import {
   adHocTaskSchema,
@@ -124,7 +125,7 @@ export async function recordSaleOrder(input: unknown): Promise<BatchResult> {
   };
 }
 
-export async function recordExpense(input: unknown): Promise<SaveResult> {
+export async function recordExpense(input: unknown, photoPath?: string): Promise<SaveResult> {
   const { farm } = await requireFarm();
   const parsed = expenseSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "Check the highlighted fields." };
@@ -141,6 +142,7 @@ export async function recordExpense(input: unknown): Promise<SaveResult> {
     note: e.note || null,
   });
   if (error && error.code !== DUPLICATE) return failed(error, "record expenses");
+  await attachPhoto(farm.id, "expense", e.id, photoPath);
   refreshOverview();
   return { ok: true, message: "Expense saved" };
 }
@@ -227,8 +229,8 @@ export async function createProduct(input: unknown): Promise<CreateResult> {
 // ---------------------------------------------------------------------------
 // Animals: a day's record (eggs, deaths, feed, weight)
 // ---------------------------------------------------------------------------
-export async function recordAnimalDay(input: unknown): Promise<BatchResult> {
-  await requireFarm();
+export async function recordAnimalDay(input: unknown, photoPath?: string): Promise<BatchResult> {
+  const { farm } = await requireFarm();
   const parsed = livestockDaySchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the highlighted fields." };
   const r = parsed.data;
@@ -250,6 +252,7 @@ export async function recordAnimalDay(input: unknown): Promise<BatchResult> {
     const f = failed(error, "record animals");
     return { ok: false, error: f.ok ? "" : f.error };
   }
+  await attachPhoto(farm.id, "livestock_record", r.id, photoPath);
   refreshOverview();
   revalidatePath("/livestock", "layout");
   const lines = [
@@ -257,6 +260,7 @@ export async function recordAnimalDay(input: unknown): Promise<BatchResult> {
     r.deaths ? `${r.deaths} died` : null,
     r.feedItemId && r.feedQuantity ? `Feed: ${r.feedQuantity} taken from stock` : null,
     r.avgWeight ? `Average weight ${r.avgWeight} g` : null,
+    photoPath ? "Photo added" : null,
   ].filter((x): x is string => Boolean(x));
   return { ok: true, message: "Animal record saved", lines: lines.length ? lines : ["Note saved."] };
 }
@@ -264,8 +268,8 @@ export async function recordAnimalDay(input: unknown): Promise<BatchResult> {
 // ---------------------------------------------------------------------------
 // Vaccines and medicine: mark a scheduled dose as given
 // ---------------------------------------------------------------------------
-export async function giveDoseAction(input: unknown): Promise<SaveResult> {
-  await requireFarm();
+export async function giveDoseAction(input: unknown, photoPath?: string): Promise<SaveResult> {
+  const { farm } = await requireFarm();
   const parsed = doseSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the highlighted fields." };
   const d = parsed.data;
@@ -282,7 +286,28 @@ export async function giveDoseAction(input: unknown): Promise<SaveResult> {
     if (error.code === "22023") return { ok: false, error: error.message };
     return failed(error, "record doses");
   }
+  await attachPhoto(farm.id, "health_dose", d.id, photoPath);
   refreshOverview();
   revalidatePath("/livestock", "layout");
   return { ok: true, message: "Marked as given" };
+}
+
+// ---------------------------------------------------------------------------
+// Photos on records
+// ---------------------------------------------------------------------------
+export async function uploadPhotoAction(form: FormData): Promise<PhotoUpload> {
+  const { farm } = await requireFarm();
+  const file = form.get("photo");
+  if (!(file instanceof File)) return { ok: false, error: "Choose a photo." };
+  return uploadPhoto(file, farm.id);
+}
+
+type RecordType = "livestock_record" | "expense" | "health_dose";
+
+/** Links an uploaded photo to the record it was taken for. Never fails the save. */
+async function attachPhoto(farmId: string, recordType: RecordType, recordId: string, photoPath: string | undefined) {
+  if (!photoPath || !isFarmPhotoPath(photoPath, farmId)) return;
+  const supabase = await createClient();
+  const { error } = await supabase.from("attachments").insert({ farm_id: farmId, record_type: recordType, record_id: recordId, path: photoPath });
+  if (error) console.error("[photos] could not link photo:", error.message);
 }

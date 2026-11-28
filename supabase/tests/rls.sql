@@ -446,6 +446,28 @@ select pg_temp.ok((select status from public.health_schedule('f0000000-0000-0000
 select pg_temp.ok((select deleted_at is not null from public.stock_movements where note = '1st Gumboro for Layer house 1'),
   'Undo puts the vaccine back in stock');
 
+-- ---------------------------------------------------------------------------
+-- 11. Photos on records
+-- ---------------------------------------------------------------------------
+\echo '--- Photos'
+:as_WA
+insert into public.attachments (farm_id, record_type, record_id, path) values
+  ('f0000000-0000-0000-0000-00000000000a', 'expense', gen_random_uuid(), 'farms/f0000000-0000-0000-0000-00000000000a/60000000-0000-0000-0000-000000000001.jpg');
+select pg_temp.ok((select count(*) from public.attachments) = 1, 'A worker links a photo to their record');
+select pg_temp.refused($$insert into public.attachments (farm_id, record_type, record_id, path) values
+  ('f0000000-0000-0000-0000-00000000000a', 'expense', gen_random_uuid(), 'farms/f0000000-0000-0000-0000-00000000000b/60000000-0000-0000-0000-000000000002.jpg')$$,
+  'A photo must sit in its own farm''s folder');
+select pg_temp.refused($$insert into public.attachments (farm_id, record_type, record_id, path) values
+  ('f0000000-0000-0000-0000-00000000000b', 'expense', gen_random_uuid(), 'farms/f0000000-0000-0000-0000-00000000000b/60000000-0000-0000-0000-000000000003.jpg')$$,
+  'A worker cannot add photos to another farm');
+
+:as_WA2
+select pg_temp.ok((select count(*) from public.attachments) = 0, 'Another worker does not see that photo');
+:as_OB
+select pg_temp.ok((select count(*) from public.attachments) = 0, 'Farm B does not see farm A photos');
+:as_MA
+select pg_temp.ok((select count(*) from public.attachments) = 1, 'The manager sees the photo');
+
 \echo ''
 \echo 'All RLS checks passed.'
 rollback;

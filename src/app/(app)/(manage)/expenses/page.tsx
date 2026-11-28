@@ -3,6 +3,8 @@ import Link from "next/link";
 import { ActionButton } from "@/components/manage/action-button";
 import { Card, Chips, Empty, Screen } from "@/components/manage/ui";
 import { PageHeader } from "@/components/page-header";
+import { PhotoThumb } from "@/components/photo-picker";
+import { loadPhotos } from "@/lib/photos";
 import { ExpenseQuickAdd } from "@/components/manage/quick-add";
 import { loadExpenseCategories } from "../../home/data";
 import { requireFarm } from "@/lib/farm";
@@ -58,6 +60,7 @@ export default async function ExpensesPage({ searchParams }: PageProps<"/expense
   const more = (rows?.length ?? 0) > limit;
   const shown = (rows ?? []).slice(0, limit);
   const total = cats.reduce((s, c) => s + c.total_kobo, 0);
+  const receipts = await loadPhotos(farm.id, "expense", shown.map((e) => e.id));
   const max = Math.max(1, ...cats.map((c) => c.total_kobo));
   const colour = new Map(cats.map((c, i) => [c.category, colourFor(c.category, i)]));
   const link = (r: string, c: string) => {
@@ -110,6 +113,7 @@ export default async function ExpensesPage({ searchParams }: PageProps<"/expense
                       {e.who?.full_name ? ` · ${e.who.full_name}` : ""}
                     </span>
                   </span>
+                  {receipts.get(e.id) ? <PhotoThumb url={receipts.get(e.id) as string} label="Receipt" /> : null}
                   <b className="shrink-0 tabular">{naira(e.amount_kobo)}</b>
                   <ActionButton action={voidExpenseAction.bind(null, e.id)} variant="ghost" confirm="Undo this expense? It was recorded by mistake and should not count.">
                     Undo

@@ -3,7 +3,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ActionButton } from "@/components/manage/action-button";
 import { BackLink, Card, Empty, Pill, type PillTone, Screen, Stat, StatRow } from "@/components/manage/ui";
+import { PhotoThumb } from "@/components/photo-picker";
 import { Button } from "@/components/ui/button";
+import { loadPhotos } from "@/lib/photos";
 import { requireFarm } from "@/lib/farm";
 import { POULTRY_VET_CHART } from "@/lib/health-templates";
 import { createClient } from "@/lib/supabase/server";
@@ -46,6 +48,7 @@ export default async function HealthPage() {
   const now = rows.filter((r) => r.status === "due");
   const soon = rows.filter((r) => r.status === "soon");
   const given = rows.filter((r) => r.status === "done").sort((a, b) => (b.given_on ?? "").localeCompare(a.given_on ?? ""));
+  const dosePhotos = await loadPhotos(farm.id, "health_dose", given.slice(0, 12).map((r) => r.dose_id ?? ""));
 
   return (
     <Screen>
@@ -103,6 +106,7 @@ export default async function HealthPage() {
                       {r.group_name} · {r.given_on ? fmt(r.given_on) : ""} · {r.given_by ?? "Staff"}
                     </small>
                   </span>
+                  {r.dose_id && dosePhotos.get(r.dose_id) ? <PhotoThumb url={dosePhotos.get(r.dose_id) as string} /> : null}
                   {r.dose_id ? (
                     <ActionButton action={voidDoseAction.bind(null, r.dose_id)} confirm="Undo this dose? Any vaccine taken from stock goes back." variant="ghost">
                       Undo
