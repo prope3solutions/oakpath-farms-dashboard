@@ -1,4 +1,4 @@
-import { APP_LOGO, APP_LOGO_IS_FIRST_LETTER, APP_NAME, APP_NAME_AFTER_LOGO } from "@/lib/app-config";
+import { APP_LOGO_IS_FIRST_LETTER, APP_LOGO_SHARP, APP_NAME, APP_NAME_AFTER_LOGO } from "@/lib/app-config";
 
 /**
  * The platform's own logo and name (not a farm's), for the public site and
@@ -16,7 +16,7 @@ export function PlatformMark({ tone = "light", size = "md", className = "" }: { 
       {/* Platform logo from config; plain img so any address works. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src={APP_LOGO}
+        src={APP_LOGO_SHARP}
         alt=""
         aria-hidden="true"
         width={38}

@@ -21,8 +21,8 @@ const LEAVE = "translate(-112%, -8%) rotate(-14deg) scale(1)";
 
 /**
  * Photos stacked like a hand of cards, tilted and spread. Every few seconds the
- * front card swipes away and goes to the back. Click a card (or a dot) to bring
- * it forward. Pauses on hover or focus; never auto-plays for reduced motion.
+ * front card swipes away and goes to the back. Click a card to bring it
+ * forward. Pauses on hover or focus; never auto-plays for reduced motion.
  */
 export function PhotoStack({ cards, intervalMs = 5200 }: { cards: StackCard[]; intervalMs?: number }) {
   const [order, setOrder] = useState(() => cards.map((_, i) => i));
@@ -118,20 +118,9 @@ export function PhotoStack({ cards, intervalMs = 5200 }: { cards: StackCard[]; i
         })}
       </div>
 
-      <div className="mt-2 flex items-center">
-        {cards.map((c, i) => (
-          <button
-            key={c.line}
-            type="button"
-            onClick={() => bringForward(i)}
-            aria-label={`Show: ${c.line}`}
-            aria-current={order[0] === i}
-            className="grid h-11 w-8 place-items-center first:ml-1"
-          >
-            <span className={`block h-2 rounded-full bg-white transition-[width,opacity] duration-300 ease-out ${order[0] === i ? "w-6 opacity-100" : "w-2 opacity-45"}`} />
-          </button>
-        ))}
-      </div>
+      <button type="button" onClick={next} className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-20 focus:rounded-full focus:bg-white focus:px-4 focus:py-2 focus:text-forest">
+        Next photo
+      </button>
     </div>
   );
 }

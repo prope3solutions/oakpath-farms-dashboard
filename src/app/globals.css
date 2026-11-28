@@ -288,3 +288,29 @@
 @media (prefers-reduced-motion: reduce) {
   .drop-rows, .drop-rows .drop-inner { transition: none; }
 }
+
+
+/*
+  Sand texture for the green bands (instead of grid lines): fine grains plus
+  soft clumps, made from noise in the browser (no image to download).
+  Put .sand on a layer at the back.
+*/
+.sand {
+  background-image: url("/textures/sand-fine.svg"), url("/textures/sand-clumps.svg");
+  background-size: 240px 240px, 300px 300px;
+  opacity: 0.32;
+  mix-blend-mode: soft-light;
+}
+
+/*
+  The large Oak Path mark: on hover (or focus) it turns half a circle, like a
+  clock hand, so the green bands swing round to the top. Slow and smooth; no
+  pulsing. Off for reduced motion.
+*/
+.mark-turn { transition: transform 1.2s cubic-bezier(0.65, 0, 0.35, 1); }
+.mark-host:hover .mark-turn,
+.mark-host:focus-visible .mark-turn { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) {
+  .mark-turn { transition: none; }
+  .mark-host:hover .mark-turn, .mark-host:focus-visible .mark-turn { transform: none; }
+}

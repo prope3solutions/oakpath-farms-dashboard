@@ -22,7 +22,7 @@ import { PhoneMock } from "@/components/site/mocks";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
 import { getSessionUser } from "@/lib/auth";
-import { APP_LOGO, APP_NAME } from "@/lib/app-config";
+import { APP_LOGO_SHARP, APP_NAME } from "@/lib/app-config";
 import { homeFor, requireFarm } from "@/lib/farm";
 
 export const metadata: Metadata = {
@@ -102,23 +102,16 @@ export default async function Landing() {
     <div className="flex min-h-full flex-col bg-canvas">
       {/* ------------------------------------------------------------------ Hero */}
       <section className="relative overflow-hidden bg-forest text-white">
-        {/* Green with soft glows, a fine grid, and faint crop rows rising from the bottom. No photo behind the photos. */}
+        {/* Green with soft glows and a sand texture at the back. No photo behind the photos. */}
         <div
           aria-hidden="true"
           className="absolute inset-0"
           style={{ background: "radial-gradient(60% 55% at 85% 35%, rgba(76,176,74,.30), transparent 70%), radial-gradient(45% 45% at 0% 100%, rgba(176,203,56,.16), transparent 70%)" }}
         />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 opacity-[0.08] [background-image:linear-gradient(rgba(255,255,255,.8)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.8)_1px,transparent_1px)] [background-size:56px_56px] [mask-image:linear-gradient(to_bottom,black,transparent_90%)]"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute inset-x-0 bottom-0 h-[58%] opacity-[0.17] [background-image:repeating-linear-gradient(172deg,rgba(176,203,56,.6)_0_2px,transparent_2px_26px)] [mask-image:linear-gradient(to_top,black,transparent)]"
-        />
+        <div aria-hidden="true" className="sand absolute inset-0" />
         <SiteHeader />
 
-        <div className="relative mx-auto grid max-w-[1200px] items-center gap-12 px-4 pt-8 pb-20 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:pt-14 lg:pb-28">
+        <div className="relative mx-auto grid max-w-[1200px] items-center gap-8 px-4 pt-4 pb-10 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12 lg:pt-6 lg:pb-14">
           <div className="animate-in fade-in slide-in-from-bottom-4 duration-700 ease-out">
             <p className="text-[14px] font-bold tracking-[0.14em] text-lime uppercase">For farms in Nigeria</p>
             <h1 className="mt-4 text-[44px] leading-[1.04] font-medium sm:text-[60px] lg:text-[68px]">Your farm records, on your phone.</h1>
@@ -142,7 +135,14 @@ export default async function Landing() {
 
       {/* ----------------------------------------------------------- Farm kinds */}
       <section className="border-b bg-white py-10">
-        <KindsMarquee kinds={KINDS} />
+        <div className="mx-auto flex max-w-[1440px] flex-col items-center gap-6 lg:flex-row lg:gap-0">
+          <h2 className="shrink-0 px-4 text-center font-heading text-[30px] leading-tight font-semibold text-forest sm:px-6 lg:w-[300px] lg:pl-10 lg:text-left lg:text-[34px]">
+            For all farm types
+          </h2>
+          <div className="w-full min-w-0 lg:flex-1">
+            <KindsMarquee kinds={KINDS} />
+          </div>
+        </div>
       </section>
 
       {/* ---------------------------------------------------------------- Owners */}
@@ -223,11 +223,11 @@ export default async function Landing() {
               ))}
             </ul>
           </div>
-          <div className="relative mx-auto grid place-items-center lg:mx-0">
-            <span aria-hidden="true" className="absolute inset-4 rounded-full bg-sun/30 blur-3xl" />
-            {/* The Oak Path mark, large, with its slow sunrise. */}
+          {/* The Oak Path mark, large and sharp (vector). Hover or focus turns it half a circle. */}
+          <div className="mark-host relative mx-auto grid cursor-default place-items-center outline-none lg:mx-0" tabIndex={0} aria-label="Oak Path Farms logo">
+            <span aria-hidden="true" className="absolute inset-4 rounded-full bg-sun/25 blur-3xl" />
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={APP_LOGO} alt="Oak Path Farms logo" className="sun-mark relative size-[132px] object-contain lg:size-[280px]" />
+            <img src={APP_LOGO_SHARP} alt="" className="mark-turn relative size-[150px] object-contain lg:size-[300px]" />
           </div>
         </div>
       </section>
@@ -239,12 +239,9 @@ export default async function Landing() {
           className="absolute inset-0 -z-10"
           style={{ background: "radial-gradient(55% 70% at 100% 0%, rgba(76,176,74,.28), transparent 70%), radial-gradient(40% 50% at 0% 100%, rgba(176,203,56,.14), transparent 70%)" }}
         />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 -z-10 opacity-[0.07] [background-image:linear-gradient(rgba(255,255,255,.8)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.8)_1px,transparent_1px)] [background-size:56px_56px]"
-        />
+        <div aria-hidden="true" className="sand absolute inset-0 -z-10" />
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={APP_LOGO} alt="" aria-hidden="true" className="pointer-events-none absolute -bottom-32 -left-24 -z-10 size-[460px] object-contain opacity-[0.06]" />
+        <img src={APP_LOGO_SHARP} alt="" aria-hidden="true" className="pointer-events-none absolute -bottom-32 -left-24 -z-10 size-[460px] object-contain opacity-[0.06]" />
         <div className="mx-auto grid max-w-[1200px] items-center gap-12 px-4 py-20 sm:px-6 lg:grid-cols-[1fr_0.95fr] lg:gap-16 lg:py-28">
           <div>
             <p className="text-[14px] font-bold tracking-[0.14em] text-lime uppercase">Always in order</p>

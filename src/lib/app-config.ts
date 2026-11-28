@@ -5,6 +5,12 @@ export const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME?.trim() || "Farm Manage
 /** The platform's own logo mark (public path or https address). */
 export const APP_LOGO = process.env.NEXT_PUBLIC_APP_LOGO?.trim() || "/brand/logo-mark.png";
 /**
+ * The logo for screens. The built-in Oak Path mark also exists as a vector
+ * (SVG) that stays sharp at any size; emails keep using APP_LOGO (PNG),
+ * because many email apps don't show SVG.
+ */
+export const APP_LOGO_SHARP = APP_LOGO === "/brand/logo-mark.png" ? "/brand/logo-mark.svg" : APP_LOGO;
+/**
  * True when the logo mark is itself the first letter of the name, as in the
  * Oak Path wordmark where the sun circle is the "O" of "Oak Path Farms". The
  * name is then written as the mark followed by "ak Path Farms", never
