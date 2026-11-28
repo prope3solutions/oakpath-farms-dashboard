@@ -256,30 +256,36 @@ export default async function Landing() {
 
       {/* -------------------------------------------------------- How it works */}
       <section id="how-it-works" className="scroll-mt-4 bg-white">
-        <div className="mx-auto grid max-w-[1200px] items-center gap-12 px-4 py-20 sm:px-6 lg:grid-cols-2 lg:py-24">
-          <div>
-            <h2 className="text-[38px] leading-[1.08] text-forest sm:text-[48px]">Set up in under a minute.</h2>
-            <ol className="mt-9 grid gap-7">
-              {STEPS.map((s) => (
-                <li key={s.n} className="flex gap-5">
-                  <span className="grid size-12 shrink-0 place-items-center rounded-full bg-forest font-heading text-[20px] text-sun">{s.n}</span>
-                  <div>
-                    <h3 className="font-sans text-[20px] font-semibold text-forest">{s.title}</h3>
-                    <p className="mt-0.5 text-[16px] text-muted-foreground">{s.body}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-            <Link href="/demo" className={`${BTN} mt-10 bg-forest text-white hover:bg-forest-2 max-lg:h-16 max-lg:gap-3 max-lg:py-1.5 max-lg:pr-7 max-lg:pl-1.5`}>
+        <div className="mx-auto max-w-[1200px] px-4 py-20 sm:px-6 lg:py-24">
+          {/* The photo is as tall as the text beside it, and not wider than it needs to be. */}
+          <div className="grid gap-12 lg:grid-cols-[1fr_0.72fr] lg:items-stretch">
+            <div>
+              <h2 className="text-[38px] leading-[1.08] text-forest sm:text-[48px]">Set up in under a minute.</h2>
+              <ol className="mt-9 grid gap-7">
+                {STEPS.map((s) => (
+                  <li key={s.n} className="flex gap-5">
+                    <span className="grid size-12 shrink-0 place-items-center rounded-full bg-forest font-heading text-[20px] text-sun">{s.n}</span>
+                    <div>
+                      <h3 className="font-sans text-[20px] font-semibold text-forest">{s.title}</h3>
+                      <p className="mt-0.5 text-[16px] text-muted-foreground">{s.body}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </div>
+            <div className="group relative hidden overflow-hidden rounded-[28px] lg:block">
+              <Image src={tomatoHarvest} alt="Farmers smiling beside baskets of tomatoes" placeholder="blur" sizes="(min-width: 1024px) 480px, 100vw" className="object-cover object-[50%_35%] transition-transform duration-500 ease-out group-hover:scale-[1.03]" fill />
+            </div>
+          </div>
+
+          <div className="mt-12 flex justify-center">
+            <Link href="/demo" className={`${BTN} bg-forest text-white hover:bg-forest-2 max-lg:h-16 max-lg:gap-3 max-lg:py-1.5 max-lg:pr-7 max-lg:pl-1.5`}>
               {/* On phones a small round photo sits in the button instead of the big picture. */}
               <span className="relative size-[52px] shrink-0 overflow-hidden rounded-full ring-2 ring-white/40 lg:hidden">
                 <Image src={tomatoHarvest} alt="" aria-hidden="true" sizes="52px" className="object-cover object-[50%_30%]" fill />
               </span>
               Book a demo
             </Link>
-          </div>
-          <div className="group relative hidden aspect-[4/3] overflow-hidden rounded-[28px] lg:block">
-            <Image src={tomatoHarvest} alt="Farmers smiling beside baskets of tomatoes" placeholder="blur" sizes="(min-width: 1024px) 560px, 100vw" className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]" fill />
           </div>
         </div>
       </section>
