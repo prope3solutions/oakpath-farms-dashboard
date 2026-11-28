@@ -486,6 +486,55 @@ select pg_temp.ok((select count(*) from public.staff_activity('f0000000-0000-000
 select pg_temp.ok((select count(*) from public.staff_timeline('f0000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a3', current_date - 30, current_date)) > 0,
   'The manager sees a worker''s timeline');
 
+-- ---------------------------------------------------------------------------
+-- 13. Salaries and reminders
+-- ---------------------------------------------------------------------------
+\echo '--- Salaries'
+:as_WA
+select pg_temp.refused($$insert into public.payroll_people (farm_id, name, monthly_kobo) values ('f0000000-0000-0000-0000-00000000000a', 'Me', 100)$$,
+  'Workers cannot add salaries');
+
+:as_MA
+insert into public.payroll_people (id, farm_id, name, monthly_kobo, pay_day, started_on) values
+  ('70000000-0000-0000-0000-000000000001', 'f0000000-0000-0000-0000-00000000000a', 'Musa', 6000000, 1, current_date - 90),
+  ('70000000-0000-0000-0000-000000000002', 'f0000000-0000-0000-0000-00000000000a', 'Ada',  8000000, 31, current_date - 90);
+select pg_temp.ok((select status from public.payroll_month('f0000000-0000-0000-0000-00000000000a', current_date) where name = 'Musa')
+                  in ('overdue', 'due'), 'Pay day 1 this month is due or overdue');
+select public.pay_salary('71000000-0000-0000-0000-000000000001', '70000000-0000-0000-0000-000000000001', current_date, 6000000, null, 'cash', null);
+select public.pay_salary('71000000-0000-0000-0000-000000000001', '70000000-0000-0000-0000-000000000001', current_date, 6000000, null, 'cash', null);
+select pg_temp.ok((select status from public.payroll_month('f0000000-0000-0000-0000-00000000000a', current_date) where name = 'Musa') = 'paid',
+  'Ticking Paid marks the month paid (a retry pays once)');
+select pg_temp.ok((select count(*) from public.expenses where category = 'Salaries' and amount_kobo = 6000000 and deleted_at is null) = 1,
+  'Paying also records a Salaries expense');
+select pg_temp.refused($$select public.pay_salary(gen_random_uuid(), '70000000-0000-0000-0000-000000000001', current_date, 6000000, null, 'cash', null)$$,
+  'The same month cannot be paid twice');
+select public.void_salary_payment('71000000-0000-0000-0000-000000000001');
+select pg_temp.ok((select status from public.payroll_month('f0000000-0000-0000-0000-00000000000a', current_date) where name = 'Musa') <> 'paid',
+  'Undo makes it unpaid again');
+select pg_temp.ok((select count(*) from public.expenses where category = 'Salaries' and amount_kobo = 6000000 and deleted_at is null) = 0,
+  'Undo removes the salary expense too');
+
+:as_WA
+select pg_temp.ok((select count(*) from public.payroll_people) = 0, 'Workers cannot see salaries');
+select pg_temp.ok((select count(*) from public.payroll_month('f0000000-0000-0000-0000-00000000000a', current_date)) = 0, 'Workers get no payroll');
+select pg_temp.refused($$select public.pay_salary(gen_random_uuid(), '70000000-0000-0000-0000-000000000002', current_date, 1, null, 'cash', null)$$,
+  'Workers cannot mark salaries paid');
+:as_OB
+select pg_temp.ok((select count(*) from public.payroll_people) = 0, 'Farm B cannot see farm A salaries');
+
+\echo '--- Reminders'
+:as_anon
+select pg_temp.ok((select count(*) from public.due_reminders('wrong-key-wrong-key-wrong-key')) = 0, 'A wrong key gets nothing');
+select pg_temp.ok((select count(*) from public.due_reminders(null)) = 0, 'No key gets nothing');
+select pg_temp.refused($$select * from app.cron_keys$$, 'The stored key hash cannot be read');
+:as_postgres
+insert into app.cron_keys (key_hash) values (encode(sha256(convert_to('test-cron-secret-0123456789abcdef', 'UTF8')), 'hex'));
+:as_anon
+select pg_temp.ok((select owner_emails from public.due_reminders('test-cron-secret-0123456789abcdef') where farm_name = 'Test Farm A') = array['oa@test.local'],
+  'The right key gets farm A''s reminders, addressed to its owner');
+select pg_temp.ok((select jsonb_array_length(salaries) from public.due_reminders('test-cron-secret-0123456789abcdef') where farm_name = 'Test Farm A') >= 1,
+  'The unpaid salary is in the reminder');
+
 \echo ''
 \echo 'All RLS checks passed.'
 rollback;

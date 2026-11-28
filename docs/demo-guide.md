@@ -79,6 +79,23 @@ Shows how a new farm gets onto the platform.
 
 **Forgot password:** on the sign-in page tap *Forgot password?*, enter `staff@demo.local`, then open the email in Mailpit.
 
+## Newer features (about 8 minutes)
+
+**Staff, on a phone (`grace@demo.local`).**
+1. **Home** shows a red "vaccines or medicine due" banner, and two new buttons: *Record animals* and *Vaccines*.
+2. **Take stock out:** tick *Layer mash* and *Egg trays*, a number for each, one Save.
+3. **Record sale:** tick two products (eggs and catfish), a quantity and price for each, one total.
+4. **Record animals:** pick *Layer house 1*. Enter eggs collected and broken, deaths (the new head count shows) and feed given (it leaves stock). Tap *Take or add a photo* to attach a photo.
+5. **Vaccines:** Broiler batch 7 has two overdue doses. Tap *Given* on one, pick *Poultry vaccines* and a quantity, save. It disappears from the list.
+
+**Owner or manager, on a laptop.**
+1. **Expenses** and **Sales:** *Add expense* and *New order* open as a card over the page.
+2. **Livestock:** the eggs-per-day chart, lay rate and deaths per group. Open *Layer house 1* to see Grace's records (with photos) and *Undo*.
+3. **Livestock > Vaccination program:** the vet chart (26 steps), what is overdue, who gave what. Choose a program and hatch date for another batch.
+4. **Team and tasks > Staff activity:** what each person recorded, by day. Open *Grace* for her timeline.
+5. **Salaries:** this month's payroll, with some late and some due soon. Tap *Paid* on someone (cash or transfer). The menu badge drops and *Expenses* shows "Salary: ...". *Undo* reverses both. The year table shows who was paid each month.
+6. **Reminder email:** run the `curl` line from the README, then open Mailpit (http://127.0.0.1:55324) to see the owner's morning email.
+
 ## Not in the demo yet
 
 - Weather and the egg collection chart from the mockup (no data source yet).

@@ -59,6 +59,28 @@ Password reset emails are sent by Supabase Auth, not the app. On the hosted proj
 
 Locally, every email lands in Mailpit at http://127.0.0.1:55324.
 
+## Daily reminders
+
+Every morning (07:00 UTC, see `vercel.json`) Vercel Cron calls `/api/cron/reminders`. Owners get one email listing salaries due or late and vaccines due. To turn it on for a deployment:
+
+1. Make a long random secret (at least 24 characters), e.g. `openssl rand -hex 24`.
+2. In Vercel, set the environment variable `CRON_SECRET` to it. Email (SMTP) must also be set up.
+3. In the Supabase SQL editor for that project, run once:
+   ```sql
+   insert into app.cron_keys (key_hash)
+   values (encode(sha256(convert_to('<the secret>', 'UTF8')), 'hex'));
+   ```
+
+The database only answers the reminder query when given that secret, so the app never needs the service-role key. Locally, the seed sets the key `local-dev-cron-secret-not-for-real-use` (also in `.env.local`). Try it with:
+
+```bash
+curl -H "Authorization: Bearer local-dev-cron-secret-not-for-real-use" http://localhost:3000/api/cron/reminders
+```
+
+## Photos
+
+Photos on animal records, expense receipts and vaccine doses go to a private `photos` bucket (`*_photos_storage_adapter.sql`, wrapped by `src/lib/storage`). Phones shrink them to 1600 px before upload. Managers see them through links that expire after an hour.
+
 ## Logos
 
 Logos live in a public Supabase Storage bucket, `logos` (`supabase/migrations/*_storage_adapter.sql`, wrapped by `src/lib/storage`). Farmers can upload one on Book a demo, and owners can change it in Farm settings. Images are shrunk to 512 px in the browser before upload, and the demo form suggests brand colours from the logo.

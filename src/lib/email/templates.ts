@@ -123,3 +123,34 @@ export function staffInviteEmail(to: string, d: { farmName: string; role: "manag
     text: `You have been invited to join ${d.farmName} as ${as}.\n\nOpen this link to choose a password and join:\n${d.link}\n\nThe link works once and lasts 14 days.`,
   };
 }
+
+export type ReminderSalary = { name: string; amount_kobo: number; due_on: string; status: "overdue" | "due" };
+export type ReminderVaccine = { group: string; title: string; due_on: string; overdue: boolean };
+
+/** The daily reminder to a farm's owner: salaries due and vaccines due. */
+export function remindersEmail(to: string, d: { firstName: string; farmName: string; salaries: ReminderSalary[]; vaccines: ReminderVaccine[] }): Email {
+  const nairaText = (k: number) => `₦${Math.round(k / 100).toLocaleString("en-NG")}`;
+  const day = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+  const parts: string[] = [];
+  const text: string[] = [];
+  if (d.salaries.length) {
+    const total = d.salaries.reduce((t, s) => t + s.amount_kobo, 0);
+    parts.push(`<h2 style="margin:16px 0 8px;font-size:18px;color:${FOREST};">Salaries to pay (${esc(nairaText(total))})</h2><ul style="margin:0 0 12px;padding-left:20px;">${d.salaries
+      .map((s) => `<li>${esc(s.name)}: ${esc(nairaText(s.amount_kobo))}, ${s.status === "overdue" ? `<b style="color:#b63a27;">late since ${esc(day(s.due_on))}</b>` : `due ${esc(day(s.due_on))}`}</li>`)
+      .join("")}</ul>`);
+    text.push(`Salaries to pay (${nairaText(total)}):`, ...d.salaries.map((s) => `- ${s.name}: ${nairaText(s.amount_kobo)}, ${s.status === "overdue" ? `late since ${day(s.due_on)}` : `due ${day(s.due_on)}`}`), "");
+  }
+  if (d.vaccines.length) {
+    parts.push(`<h2 style="margin:16px 0 8px;font-size:18px;color:${FOREST};">Vaccines and medicine due</h2><ul style="margin:0 0 12px;padding-left:20px;">${d.vaccines
+      .map((v) => `<li>${esc(v.group)}: ${esc(v.title)}${v.overdue ? ` <b style="color:#b63a27;">(overdue)</b>` : ""}</li>`)
+      .join("")}</ul>`);
+    text.push("Vaccines and medicine due:", ...d.vaccines.map((v) => `- ${v.group}: ${v.title}${v.overdue ? " (overdue)" : ""}`), "");
+  }
+  const subject = `${d.farmName}: ${[d.salaries.length ? `${d.salaries.length} salar${d.salaries.length === 1 ? "y" : "ies"} due` : "", d.vaccines.length ? `${d.vaccines.length} vaccine${d.vaccines.length === 1 ? "" : "s"} due` : ""].filter(Boolean).join(", ")}`;
+  return {
+    to,
+    subject,
+    html: frame(subject, h1(`Good morning, ${d.firstName}.`) + p(`Here is what needs doing on <b>${esc(d.farmName)}</b> today.`) + parts.join("") + button(`${site()}/salaries`, "Open the app")),
+    text: `Good morning, ${d.firstName}.\n\nHere is what needs doing on ${d.farmName} today.\n\n${text.join("\n")}\nOpen the app: ${site()}/salaries`,
+  };
+}

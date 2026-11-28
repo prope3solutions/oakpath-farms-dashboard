@@ -376,6 +376,52 @@ join public.health_program_steps s on s.program_id = g.program_id
 where g.name = 'Broiler batch 7' and g.farm_id = 'fd000000-0000-4000-8000-000000000001'
   and s.day_from <= 14 and s.title <> '1st Anticoccidiosis';
 
+-- ---------------------------------------------------------------------------
+-- Salaries: the team on the payroll, paid every month since August, except
+-- this month (some due, one late) for the demo.
+-- ---------------------------------------------------------------------------
+insert into public.payroll_people (farm_id, name, user_id, job_title, monthly_kobo, pay_day, started_on, created_by)
+select 'fd000000-0000-4000-8000-000000000001', v.name, p.id, v.job, v.amount * 100, v.day, date_trunc('month', current_date - interval '4 months')::date,
+       '0d000000-0000-4000-8000-000000000001'
+from (values
+  ('Emeka',    'emeka@demo.local',    'Farm supervisor',      150000, 25),
+  ('Grace',    'grace@demo.local',    'Poultry attendant',     70000, 25),
+  ('Tunde',    'tunde@demo.local',    'Irrigation and ponds',  70000, 25),
+  ('Blessing', 'blessing@demo.local', 'Harvest lead',          65000, 28),
+  ('Ibrahim',  'ibrahim@demo.local',  'Drivers and sales',     80000, 28),
+  ('Chioma',   'chioma@demo.local',   'Animal health',         75000, 28),
+  ('Musa',     'staff@demo.local',    'Farm hand',             60000, 1),
+  ('Audu (security)', null,           'Night security',        45000, 30)
+) v (name, email, job, amount, day)
+left join public.profiles p on p.email = v.email;
+
+-- Past months: everyone paid on their pay day (with the matching Salaries expense).
+do $pay$
+declare
+  r record;
+  v_exp uuid;
+begin
+  for r in
+    select p.id, p.farm_id, p.name, p.monthly_kobo, m::date as period, app.pay_date(m::date, p.pay_day) as paid_on
+    from public.payroll_people p
+    cross join generate_series(date_trunc('month', current_date - interval '4 months'), date_trunc('month', current_date - interval '1 month'), interval '1 month') m
+    where p.farm_id = 'fd000000-0000-4000-8000-000000000001'
+  loop
+    insert into public.expenses (farm_id, category, description, amount_kobo, spent_on, created_at, created_by)
+    values (r.farm_id, 'Salaries', format('Salary: %s, %s', r.name, to_char(r.period, 'FMMonth YYYY')), r.monthly_kobo, r.paid_on, r.paid_on + time '16:00',
+            '0d000000-0000-4000-8000-000000000001')
+    returning id into v_exp;
+    insert into public.salary_payments (id, farm_id, person_id, period, amount_kobo, paid_on, method, expense_id, created_at, created_by)
+    values (gen_random_uuid(), r.farm_id, r.id, r.period, r.monthly_kobo, r.paid_on, 'transfer', v_exp, r.paid_on + time '16:00',
+            '0d000000-0000-4000-8000-000000000001');
+  end loop;
+end
+$pay$;
+
+-- Local only: the key that unlocks due_reminders() for the reminder job.
+-- Matches CRON_SECRET in .env.local. Never use this value anywhere else.
+insert into app.cron_keys (key_hash) values (encode(sha256(convert_to('local-dev-cron-secret-not-for-real-use', 'UTF8')), 'hex'));
+
 drop table seed_people, seed_inv;
 
 end

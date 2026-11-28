@@ -311,3 +311,25 @@ export const doseSchema = z
     note,
   })
   .refine((v) => !v.itemId || (v.quantity ?? 0) > 0, { message: "Enter how much was used.", path: ["quantity"] });
+
+// ---------------------------------------------------------------------------
+// Salaries
+// ---------------------------------------------------------------------------
+export const payrollPersonSchema = z.object({
+  name: z.string().trim().min(1, "Enter the person's name.").max(120),
+  jobTitle: z.string().trim().max(80),
+  monthly: nairaField.refine((k) => k > 0, "Enter the monthly salary."),
+  payDay: z.string().trim().regex(/^([1-9]|[12]\d|3[01])$/, "Pick a day from 1 to 31."),
+  startedOn: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick the start date."),
+  userId: z.union([z.literal(""), z.string().uuid()]),
+});
+
+export const salaryPaymentSchema = z.object({
+  id: entryId,
+  personId: z.string().uuid(),
+  month: z.string().regex(/^\d{4}-\d{2}$/, "Pick the month."),
+  amount: nairaField.refine((k) => k > 0, "Enter the amount paid."),
+  paidOn: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick the date paid."),
+  method: z.enum(["transfer", "cash", "other"]),
+  note: z.string().trim().max(300),
+});

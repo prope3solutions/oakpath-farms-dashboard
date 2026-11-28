@@ -1,4 +1,4 @@
-import { ClipboardPen, Egg, LayoutGrid, Leaf, Package, Receipt, Settings, Users, Wallet } from "lucide-react";
+import { Banknote, ClipboardPen, Egg, LayoutGrid, Leaf, Package, Receipt, Settings, Users, Wallet } from "lucide-react";
 import { signOutAction } from "@/app/(auth)/actions";
 import { FarmBrand } from "@/components/farm-brand";
 import { MobileMenu } from "@/components/mobile-menu";
@@ -7,7 +7,7 @@ import type { FarmContext } from "@/lib/farm";
 
 const ROLE_NAME = { owner: "Owner", manager: "Manager", worker: "Staff" } as const;
 
-export type NavCounts = { fields_attention: number; low_stock: number; overdue_sales: number; open_tasks: number };
+export type NavCounts = { fields_attention: number; low_stock: number; overdue_sales: number; open_tasks: number; salaries_due: number };
 
 function Nav({ ctx, counts }: { ctx: FarmContext; counts: NavCounts }) {
   return (
@@ -29,6 +29,9 @@ function Nav({ ctx, counts }: { ctx: FarmContext; counts: NavCounts }) {
       </NavLink>
       <NavLink href="/expenses">
         <Wallet /> Expenses
+      </NavLink>
+      <NavLink href="/salaries" count={counts.salaries_due} countLabel={`${counts.salaries_due} salaries due`}>
+        <Banknote /> Salaries
       </NavLink>
       <NavLink href="/team">
         <Users /> Team and tasks
@@ -60,7 +63,7 @@ function Account({ ctx }: { ctx: FarmContext }) {
 
 /** Frame for owner / manager screens: sidebar on desktop, menu on phones. */
 export function ManagerShell({ ctx, counts, children }: { ctx: FarmContext; counts: NavCounts; children: React.ReactNode }) {
-  const attention = counts.fields_attention + counts.low_stock + counts.overdue_sales;
+  const attention = counts.fields_attention + counts.low_stock + counts.overdue_sales + counts.salaries_due;
   return (
     <div className="flex flex-1 flex-col lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
       <aside className="sticky top-0 hidden h-dvh flex-col gap-6 overflow-y-auto bg-sidebar px-3.5 pt-6 pb-5 text-sidebar-foreground lg:flex">

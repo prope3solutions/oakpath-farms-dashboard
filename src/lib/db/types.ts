@@ -875,6 +875,76 @@ export type Database = {
           },
         ]
       }
+      payroll_people: {
+        Row: {
+          active: boolean
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          farm_id: string
+          id: string
+          job_title: string | null
+          monthly_kobo: number
+          name: string
+          note: string | null
+          pay_day: number
+          started_on: string
+          user_id: string | null
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          farm_id: string
+          id?: string
+          job_title?: string | null
+          monthly_kobo: number
+          name: string
+          note?: string | null
+          pay_day?: number
+          started_on?: string
+          user_id?: string | null
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          farm_id?: string
+          id?: string
+          job_title?: string | null
+          monthly_kobo?: number
+          name?: string
+          note?: string | null
+          pay_day?: number
+          started_on?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payroll_people_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payroll_people_farm_id_fkey"
+            columns: ["farm_id"]
+            isOneToOne: false
+            referencedRelation: "farms"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payroll_people_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       platform_admins: {
         Row: {
           created_at: string
@@ -975,6 +1045,73 @@ export type Database = {
           phone?: string | null
         }
         Relationships: []
+      }
+      salary_payments: {
+        Row: {
+          amount_kobo: number
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          expense_id: string | null
+          farm_id: string
+          id: string
+          method: string
+          note: string | null
+          paid_on: string
+          period: string
+          person_id: string
+        }
+        Insert: {
+          amount_kobo: number
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          expense_id?: string | null
+          farm_id: string
+          id: string
+          method?: string
+          note?: string | null
+          paid_on: string
+          period: string
+          person_id: string
+        }
+        Update: {
+          amount_kobo?: number
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          expense_id?: string | null
+          farm_id?: string
+          id?: string
+          method?: string
+          note?: string | null
+          paid_on?: string
+          period?: string
+          person_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "salary_payments_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "salary_payments_expense_id_fkey"
+            columns: ["expense_id"]
+            isOneToOne: false
+            referencedRelation: "expenses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "salary_payments_farm_id_person_id_fkey"
+            columns: ["farm_id", "person_id"]
+            isOneToOne: false
+            referencedRelation: "payroll_people"
+            referencedColumns: ["farm_id", "id"]
+          },
+        ]
       }
       sales: {
         Row: {
@@ -1210,6 +1347,17 @@ export type Database = {
       }
       create_farm: { Args: { p_name: string }; Returns: string }
       decline_farm_request: { Args: { p_request: string }; Returns: undefined }
+      due_reminders: {
+        Args: { p_key: string }
+        Returns: {
+          farm_id: string
+          farm_name: string
+          owner_emails: string[]
+          owner_names: string[]
+          salaries: Json
+          vaccines: Json
+        }[]
+      }
       expenses_by_category: {
         Args: { p_farm: string; p_from: string; p_to: string }
         Returns: {
@@ -1355,6 +1503,33 @@ export type Database = {
           title: string
         }[]
       }
+      pay_salary: {
+        Args: {
+          p_amount_kobo: number
+          p_id: string
+          p_method?: string
+          p_note?: string
+          p_paid_on?: string
+          p_period: string
+          p_person: string
+        }
+        Returns: undefined
+      }
+      payroll_month: {
+        Args: { p_farm: string; p_month: string }
+        Returns: {
+          due_on: string
+          job_title: string
+          method: string
+          monthly_kobo: number
+          name: string
+          paid_kobo: number
+          paid_on: string
+          payment_id: string
+          person_id: string
+          status: string
+        }[]
+      }
       period_totals: {
         Args: { p_farm: string; p_from: string; p_to: string }
         Returns: {
@@ -1469,6 +1644,7 @@ export type Database = {
       }
       void_dose: { Args: { p_id: string }; Returns: undefined }
       void_livestock_record: { Args: { p_id: string }; Returns: undefined }
+      void_salary_payment: { Args: { p_id: string }; Returns: undefined }
     }
     Enums: {
       audit_action: "update" | "delete" | "restore" | "hard_delete"
