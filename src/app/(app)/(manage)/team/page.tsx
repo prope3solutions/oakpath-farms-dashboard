@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { ActionButton } from "@/components/manage/action-button";
 import { Card, Empty, Pill, Screen } from "@/components/manage/ui";
+import { Activity } from "lucide-react";
+import Link from "next/link";
 import { PageHeader } from "@/components/page-header";
+import { Button } from "@/components/ui/button";
 import { requireFarm } from "@/lib/farm";
 import { todayIn } from "@/lib/periods";
 import { createClient } from "@/lib/supabase/server";
@@ -74,7 +77,13 @@ export default async function TeamPage() {
 
   return (
     <Screen>
-      <PageHeader title="Team and tasks" subtitle="Who is doing what today." />
+      <PageHeader title="Team and tasks" subtitle="Who is doing what today.">
+        <Button asChild size="lg" variant="outline">
+          <Link href="/team/activity">
+            <Activity /> Staff activity
+          </Link>
+        </Button>
+      </PageHeader>
       <div className="grid grid-cols-1 items-start gap-[18px] lg:grid-cols-12">
         <div className="grid min-w-0 gap-[18px] lg:col-span-7">
           <Card title="Tasks" aside={dueToday.length ? `${todayDone} of ${dueToday.length} due today done` : `${doneToday.length} done today`}>

@@ -468,6 +468,24 @@ select pg_temp.ok((select count(*) from public.attachments) = 0, 'Farm B does no
 :as_MA
 select pg_temp.ok((select count(*) from public.attachments) = 1, 'The manager sees the photo');
 
+-- ---------------------------------------------------------------------------
+-- 12. Staff activity (owners and managers only)
+-- ---------------------------------------------------------------------------
+\echo '--- Staff activity'
+:as_WA
+select pg_temp.ok((select count(*) from public.staff_activity('f0000000-0000-0000-0000-00000000000a', current_date - 30, current_date)) = 0,
+  'Workers cannot see the staff activity summary');
+select pg_temp.ok((select count(*) from public.staff_timeline('f0000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a4', current_date - 30, current_date)) = 0,
+  'Workers cannot see another person''s timeline');
+:as_OB
+select pg_temp.ok((select count(*) from public.staff_activity('f0000000-0000-0000-0000-00000000000a', current_date - 30, current_date)) = 0,
+  'Farm B cannot see farm A''s staff activity');
+:as_MA
+select pg_temp.ok((select count(*) from public.staff_activity('f0000000-0000-0000-0000-00000000000a', current_date - 30, current_date)) >= 4,
+  'The manager sees everyone in the farm');
+select pg_temp.ok((select count(*) from public.staff_timeline('f0000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a3', current_date - 30, current_date)) > 0,
+  'The manager sees a worker''s timeline');
+
 \echo ''
 \echo 'All RLS checks passed.'
 rollback;

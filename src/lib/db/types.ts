@@ -1418,6 +1418,32 @@ export type Database = {
           to_collect_kobo: number
         }[]
       }
+      staff_activity: {
+        Args: { p_farm: string; p_from: string; p_to: string }
+        Returns: {
+          animal_records: number
+          doses: number
+          expenses: number
+          full_name: string
+          job_title: string
+          last_active: string
+          role: Database["public"]["Enums"]["farm_role"]
+          sales: number
+          stock_entries: number
+          tasks_done: number
+          tasks_missed: number
+          user_id: string
+        }[]
+      }
+      staff_timeline: {
+        Args: { p_farm: string; p_from: string; p_to: string; p_user: string }
+        Returns: {
+          amount_kobo: number
+          at: string
+          kind: string
+          text: string
+        }[]
+      }
       stock_levels: {
         Args: { p_farm: string }
         Returns: {
