@@ -21,6 +21,15 @@ export function BarChart({ labels, series, height = 270, label, profitRow = fals
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState<number | null>(null);
   const [active, setActive] = useState<number | null>(null);
+  // On a phone the card stays after the finger lifts; tapping anywhere else closes it.
+  useEffect(() => {
+    if (active === null) return;
+    const away = (ev: PointerEvent) => {
+      if (!box.current?.contains(ev.target as Node)) setActive(null);
+    };
+    document.addEventListener("pointerdown", away);
+    return () => document.removeEventListener("pointerdown", away);
+  }, [active]);
 
   useEffect(() => {
     const el = box.current;
@@ -64,7 +73,7 @@ export function BarChart({ labels, series, height = 270, label, profitRow = fals
           className="block touch-pan-y overflow-visible"
           onPointerMove={(e) => pick(e.clientX)}
           onPointerDown={(e) => pick(e.clientX)}
-          onPointerLeave={() => setActive(null)}
+          onPointerLeave={(e) => e.pointerType === "mouse" && setActive(null)}
         >
           {Array.from({ length: sc.n + 1 }, (_, i) => {
             const y = m.t + ih - (ih * i) / sc.n;
