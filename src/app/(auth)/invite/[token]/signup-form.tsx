@@ -74,7 +74,7 @@ export function SignupForm({
         {...form.register("password")}
       />
       <FormError>{error}</FormError>
-      <Button type="submit" size="touch" disabled={pending}>
+      <Button type="submit" variant="brand" size="cta" disabled={pending}>
         {pending ? "Please wait…" : submitLabel}
       </Button>
     </form>

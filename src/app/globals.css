@@ -344,3 +344,15 @@
 /* While a new date range is loading, the overview dims a little (set by the range switch). */
 html[data-updating="1"] .overview-body { opacity: 0.55; transition: opacity 200ms ease-out; }
 .overview-body { transition: opacity 300ms ease-out; }
+
+/* Sign-in header: the green is cut by one wide arc that meets the screen edges
+   partway down (no straight sides) and dips to its deepest point behind the card.
+   Phones: a steeper arc so the curve shows in the side gutters beside the card. */
+.auth-arc {
+  clip-path: ellipse(51% 338px at 50% -17px);
+}
+@media (min-width: 640px) {
+  .auth-arc {
+    clip-path: ellipse(107.1% 1371px at 50% -1135px);
+  }
+}

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ActionButton } from "@/components/manage/action-button";
+import { FillBar } from "@/components/charts/fill-bar";
 import { Card, Chips, Empty, Screen } from "@/components/manage/ui";
 import { PageHeader } from "@/components/page-header";
 import { PhotoThumb } from "@/components/photo-picker";
@@ -79,15 +80,15 @@ export default async function ExpensesPage({ searchParams }: PageProps<"/expense
       <Chips label="Date range" items={RANGES.map(([k, t]) => ({ href: link(k, cat), text: t, current: k === range }))} />
 
       <div className="grid grid-cols-1 items-start gap-[18px] lg:grid-cols-12">
-        <Card className="lg:col-span-5" title="By category" aside={naira(total)}>
+        <Card className="lg:order-2 lg:col-span-5" title="By category" aside={naira(total)}>
           {cats.length ? (
             <ul className="grid gap-3">
-              {cats.map((c) => (
+              {cats.map((c, i) => (
                 <li key={c.category}>
                   <Link href={link(range, c.category === cat ? "" : c.category)} className="grid grid-cols-[minmax(0,130px)_1fr_auto] items-center gap-2.5 rounded-lg py-0.5 text-sm hover:bg-canvas">
                     <span className={`truncate ${c.category === cat ? "font-bold" : ""}`}>{c.category}</span>
                     <span className="h-[9px] overflow-hidden rounded-full bg-tint">
-                      <i className="block h-full rounded-full" style={{ width: `${(c.total_kobo / max) * 100}%`, background: colour.get(c.category) }} />
+                      <FillBar key={`${range}-${c.category}`} percent={(c.total_kobo / max) * 100} color={colour.get(c.category) ?? "#A9B5A0"} delay={i * 60} />
                     </span>
                     <span className="font-semibold tabular">{compact(c.total_kobo)}</span>
                   </Link>
@@ -99,7 +100,7 @@ export default async function ExpensesPage({ searchParams }: PageProps<"/expense
           )}
         </Card>
 
-        <Card className="lg:col-span-7" title={cat ? cat : "Recent expenses"} aside={cat ? <Link href={link(range, "")} className="font-semibold text-forest underline underline-offset-4">Show all</Link> : `${more ? `${limit}+` : shown.length} entries`}>
+        <Card className="lg:order-1 lg:col-span-7" title={cat ? cat : "Recent expenses"} aside={cat ? <Link href={link(range, "")} className="font-semibold text-forest underline underline-offset-4">Show all</Link> : `${more ? `${limit}+` : shown.length} entries`}>
           {shown.length ? (
             <>
             <ul>

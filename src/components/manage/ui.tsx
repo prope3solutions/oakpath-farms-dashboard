@@ -1,14 +1,15 @@
 import Link from "next/link";
+import { MenuTrigger } from "@/components/mobile-menu";
 
 // Building blocks for owner / manager screens, matching the mockup's
 // card, KPI tile, pill and filter-chip styles.
 
 export function Card({ title, aside, className = "", children, id }: { title?: string; aside?: React.ReactNode; className?: string; children: React.ReactNode; id?: string }) {
   return (
-    <section id={id} className={`min-w-0 rounded-2xl border bg-card px-5 py-[18px] ${className}`}>
+    <section id={id} className={`min-w-0 rounded-2xl bg-card px-4 py-4 shadow-[0_1px_2px_rgba(16,40,24,.05),0_10px_28px_-14px_rgba(16,40,24,.18)] ring-1 ring-black/[.04] sm:px-5 ${className}`}>
       {title ? (
         <div className="mb-3.5 flex flex-wrap items-baseline justify-between gap-2.5">
-          <h2 className="text-[23px]">{title}</h2>
+          <h2 className="text-[21px]">{title}</h2>
           {aside ? <span className="text-[13px] text-muted-foreground">{aside}</span> : null}
         </div>
       ) : null}
@@ -22,19 +23,18 @@ export function Empty({ children }: { children: React.ReactNode }) {
 }
 
 /** Simple KPI tile (no sparkline): label, big value, optional note. */
-export function Stat({ label, value, note, color }: { label: string; value: React.ReactNode; note?: React.ReactNode; color: string }) {
+export function Stat({ label, value, note }: { label: string; value: React.ReactNode; note?: React.ReactNode; /** Ignored: tiles no longer carry a coloured edge. */ color?: string }) {
   return (
-    <div className="relative min-w-0 overflow-hidden rounded-2xl border bg-white py-4 pr-[18px] pl-[22px]">
-      <span className="absolute inset-y-0 left-0 w-1.5" style={{ background: color }} aria-hidden="true" />
-      <p className="font-medium text-muted-foreground">{label}</p>
-      <p className="mt-0.5 text-[28px] leading-tight font-bold tracking-[-.01em] tabular sm:text-[31px]">{value}</p>
-      {note ? <p className="mt-1 text-[13px] text-muted-foreground">{note}</p> : null}
+    <div className="min-w-0 rounded-2xl bg-white px-4 py-3.5 shadow-[0_1px_2px_rgba(16,40,24,.05),0_10px_28px_-14px_rgba(16,40,24,.18)] ring-1 ring-black/[.04]">
+      <p className="text-[13.5px] font-medium text-muted-foreground">{label}</p>
+      <p className="mt-0.5 text-[24px] leading-tight font-bold tracking-[-.01em] tabular sm:text-[26px]">{value}</p>
+      {note ? <p className="mt-0.5 text-[12.5px] text-muted-foreground">{note}</p> : null}
     </div>
   );
 }
 
 export function StatRow({ children }: { children: React.ReactNode }) {
-  return <div className="mb-[18px] grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">{children}</div>;
+  return <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">{children}</div>;
 }
 
 const PILL = {
@@ -63,7 +63,7 @@ export function Chips({ label, items }: { label: string; items: { href: string; 
           key={c.href}
           href={c.href}
           aria-current={c.current ? "page" : undefined}
-          className="flex min-h-10 items-center rounded-full border bg-white px-3.5 font-medium aria-[current=page]:border-forest-2 aria-[current=page]:bg-forest-2 aria-[current=page]:text-white"
+          className="flex min-h-9 items-center rounded-full border bg-white px-3.5 text-[14.5px] font-medium aria-[current=page]:border-forest-2 aria-[current=page]:bg-forest-2 aria-[current=page]:text-white"
         >
           {c.text}
           {c.count !== undefined ? <em className="ml-1 not-italic opacity-70">{c.count}</em> : null}
@@ -76,15 +76,18 @@ export function Chips({ label, items }: { label: string; items: { href: string; 
 /** Small "back to list" link above a detail page title. */
 export function BackLink({ href, children }: { href: string; children: React.ReactNode }) {
   return (
-    <Link href={href} className="-ml-2 inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 font-semibold text-forest hover:bg-tint">
-      <span aria-hidden="true">←</span> {children}
-    </Link>
+    <div className="flex items-center gap-2">
+      <MenuTrigger />
+      <Link href={href} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 font-semibold text-forest hover:bg-tint lg:-ml-2">
+        <span aria-hidden="true">←</span> {children}
+      </Link>
+    </div>
   );
 }
 
 /** Screen wrapper with the mockup's padding and max width. */
 export function Screen({ children }: { children: React.ReactNode }) {
-  return <main className="mx-auto w-full max-w-[1380px] px-4 pt-5 pb-14 sm:px-8 sm:pt-6">{children}</main>;
+  return <main className="w-full px-4 pt-5 pb-14 sm:px-6 sm:pt-6">{children}</main>;
 }
 
 /** A list row that works on phones and desktop (instead of a wide table). */

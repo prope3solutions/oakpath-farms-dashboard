@@ -29,7 +29,7 @@ export function ResetForm() {
       <FormField id="password" label="New password" type="password" autoComplete="new-password" hint="At least 8 characters." error={e.password?.message} {...form.register("password")} />
       <FormField id="confirm" label="Type it again" type="password" autoComplete="new-password" error={e.confirm?.message} {...form.register("confirm")} />
       <FormError>{error}</FormError>
-      <Button type="submit" size="touch" disabled={pending}>
+      <Button type="submit" variant="brand" size="cta" disabled={pending}>
         {pending ? "Saving…" : "Save new password"}
       </Button>
     </form>

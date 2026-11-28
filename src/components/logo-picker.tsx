@@ -59,7 +59,7 @@ export function LogoPicker({
             <ImagePlus className="size-6 text-muted-foreground" />
           )}
         </span>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
           <button
             type="button"
             onClick={() => input.current?.click()}
@@ -69,7 +69,7 @@ export function LogoPicker({
             {previewUrl ? "Change logo" : "Upload logo"}
           </button>
           {previewUrl && onRemove ? (
-            <button type="button" onClick={onRemove} className="inline-flex min-h-11 items-center gap-1 rounded-xl px-3 text-[15px] font-medium text-muted-foreground hover:text-ink">
+            <button type="button" onClick={onRemove} className="inline-flex min-h-11 items-center gap-1 rounded-xl px-2 text-[15px] font-medium text-muted-foreground hover:text-ink">
               <X className="size-4" /> Remove
             </button>
           ) : null}

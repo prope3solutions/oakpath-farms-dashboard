@@ -1,7 +1,7 @@
 import { Banknote, ClipboardPen, Egg, LayoutGrid, Leaf, Package, Receipt, Settings, Users, Wallet } from "lucide-react";
 import { signOutAction } from "@/app/(auth)/actions";
 import { FarmBrand } from "@/components/farm-brand";
-import { MobileMenu } from "@/components/mobile-menu";
+import { MobileMenuProvider } from "@/components/mobile-menu";
 import { NavLink } from "@/components/nav-link";
 import type { FarmContext } from "@/lib/farm";
 
@@ -65,32 +65,33 @@ function Account({ ctx }: { ctx: FarmContext }) {
 export function ManagerShell({ ctx, counts, children }: { ctx: FarmContext; counts: NavCounts; children: React.ReactNode }) {
   const attention = counts.fields_attention + counts.low_stock + counts.overdue_sales + counts.salaries_due;
   return (
-    <div className="flex flex-1 flex-col lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
-      <aside className="sticky top-0 hidden h-dvh flex-col gap-6 overflow-y-auto bg-sidebar px-3.5 pt-6 pb-5 text-sidebar-foreground lg:flex">
-        <div className="px-2">
-          <FarmBrand farm={ctx.farm} />
-        </div>
-        <Nav ctx={ctx} counts={counts} />
-        <div className="mt-auto">
-          <Account ctx={ctx} />
-        </div>
-      </aside>
-
-      {/* Phones and tablets: top bar; the menu slides in from the left over the page. */}
-      <header className="sticky top-0 z-30 flex items-center gap-3 bg-sidebar px-4 py-3 lg:hidden">
-        {/* The button is on the left, where the menu slides out from. */}
-        <MobileMenu badge={attention} brand={<FarmBrand farm={ctx.farm} size={36} />}>
+    // On phones there is no top bar: the menu button sits on each page's title
+    // line (see MenuTrigger) and the farm's name and logo are inside the menu.
+    <MobileMenuProvider
+      badge={attention}
+      brand={<FarmBrand farm={ctx.farm} size={36} />}
+      drawer={
+        <>
           <Nav ctx={ctx} counts={counts} />
           <div className="mt-auto">
             <Account ctx={ctx} />
           </div>
-        </MobileMenu>
-        <div className="min-w-0 flex-1">
-          <FarmBrand farm={ctx.farm} size={36} />
-        </div>
-      </header>
+        </>
+      }
+    >
+      <div className="flex flex-1 flex-col lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
+        <aside className="sticky top-0 hidden h-dvh flex-col gap-6 overflow-y-auto bg-sidebar px-3.5 pt-6 pb-5 text-sidebar-foreground lg:flex">
+          <div className="px-2">
+            <FarmBrand farm={ctx.farm} />
+          </div>
+          <Nav ctx={ctx} counts={counts} />
+          <div className="mt-auto">
+            <Account ctx={ctx} />
+          </div>
+        </aside>
 
-      <div className="min-w-0">{children}</div>
-    </div>
+        <div className="min-w-0">{children}</div>
+      </div>
+    </MobileMenuProvider>
   );
 }

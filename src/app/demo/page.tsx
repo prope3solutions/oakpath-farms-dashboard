@@ -22,8 +22,7 @@ export default function DemoPage() {
         <div className="relative mx-auto grid max-w-[680px] gap-5 px-4 pt-2 pb-12 sm:px-6 lg:pb-16">
           <div className="grid items-center gap-6 sm:grid-cols-[1fr_120px]">
             <div>
-              <p className="text-[13px] font-bold tracking-[0.16em] text-lime uppercase">Book a demo</p>
-              <h1 className="mt-1 text-[32px] leading-[1.05] sm:text-[38px]">See how it fits your farm.</h1>
+              <h1 className="text-[32px] leading-[1.05] sm:text-[38px]">See how it fits your farm.</h1>
               <ol className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-[14px] text-[#cfe0cc]">
                 {HOW.map((t, i) => (
                   <li key={t} className="flex items-center gap-2">

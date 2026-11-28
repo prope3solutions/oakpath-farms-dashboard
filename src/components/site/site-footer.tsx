@@ -36,9 +36,6 @@ export function SiteFooter() {
       <div className="border-t border-white/10">
         <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-4 px-4 py-3.5 text-[13.5px] sm:px-6">
           <p>© {new Date().getFullYear()} Oak Path Farms · Built in Nigeria by Prope3 Solutions</p>
-          <Link href="/#top" className={LINK}>
-            Back to top
-          </Link>
         </div>
       </div>
     </footer>

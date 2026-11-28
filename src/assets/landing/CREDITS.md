@@ -19,3 +19,17 @@ All free to use commercially, no attribution required. Credited here anyway.
 | stock-bags.jpg | https://www.pexels.com/photo/traditional-market-scene-in-zaria-city-nigeria-31113266/ | soft__work__ (Pexels) | Pexels License |
 | market-vendor.jpg | https://www.pexels.com/photo/market-vendor-of-tomatoes-17691084/ | seunadeniyi (Pexels) | Pexels License |
 | plantation.jpg | https://www.pexels.com/photo/field-of-cavendish-banana-20433357/ | davdkuko (Pexels) | Pexels License |
+
+# Worker home photos (src/assets/worker)
+
+Found through Openverse. Credit is given for the CC BY ones.
+
+| File | Source | Creator | Licence |
+| --- | --- | --- | --- |
+| stock-out.jpg | https://www.flickr.com/photos/37996646802@N01/8426067782 | cogdogblog | CC BY |
+| sold.jpg | https://www.rawpixel.com/image/3373099/free-photo-image-hijab-woman-vendor-merchant | African Union Mission in Somalia | CC0 |
+| spent.jpg (cropped) | https://www.flickr.com/photos/13983135@N08/4711018977 | Shardayyy | CC BY |
+| animals.jpg | https://www.flickr.com/photos/25414532@N06/5314344693 | Living Off Grid | CC BY |
+| vaccines.jpg | https://www.flickr.com/photos/31064702@N05/2988216443 | Dawn Huczek | CC BY |
+
+Stock in uses landing/tomato-harvest.jpg and Job done uses landing/pepper-farmer.jpg.

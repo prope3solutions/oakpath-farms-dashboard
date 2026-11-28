@@ -5,7 +5,7 @@ import { useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
 import { FormError, FormField } from "@/components/form-field";
-import { Button } from "@/components/ui/button";
+import { PILL_PRIMARY } from "@/components/pill-button";
 import { forgotPasswordSchema } from "@/lib/validation";
 import { forgotPasswordAction } from "../actions";
 
@@ -38,9 +38,9 @@ export function ForgotForm() {
     >
       <FormField id="email" label="Email" type="email" autoComplete="email" inputMode="email" error={form.formState.errors.email?.message} {...form.register("email")} />
       <FormError>{error}</FormError>
-      <Button type="submit" size="touch" disabled={pending}>
+      <button type="submit" disabled={pending} className={`${PILL_PRIMARY} w-full`}>
         {pending ? "Sending…" : "Send me a link"}
-      </Button>
+      </button>
     </form>
   );
 }

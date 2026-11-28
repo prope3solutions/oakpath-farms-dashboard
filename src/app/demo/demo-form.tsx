@@ -150,6 +150,70 @@ function TypesDropdown({ selected, onToggle, error }: { selected: string[]; onTo
   );
 }
 
+/** Pick one: same look as the farm-types drop-down, opens inside the form and closes on a pick. */
+function ChoiceDropdown({ id, label, options, value, onPick, error }: { id: string; label: string; options: readonly string[]; value: string; onPick: (v: string) => void; error?: string }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (ev: PointerEvent) => {
+      if (!box.current?.contains(ev.target as Node)) setOpen(false);
+    };
+    const esc = (ev: KeyboardEvent) => ev.key === "Escape" && setOpen(false);
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("pointerdown", away);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [open]);
+  return (
+    <div ref={box} className="grid gap-1.5">
+      <span id={`${id}-label`} className="text-[15px] font-semibold">
+        {label}
+      </span>
+      <button
+        type="button"
+        id={id}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-labelledby={`${id}-label ${id}`}
+        onClick={() => setOpen((o) => !o)}
+        className={`flex h-12 w-full items-center justify-between gap-3 rounded-xl border bg-white px-4 text-left text-[16px] outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 ${open ? "border-forest" : "border-input"} ${error ? "border-destructive" : ""}`}
+      >
+        <span className={`truncate ${value ? "text-ink" : "text-muted-foreground"}`}>{value || "Choose…"}</span>
+        <ChevronDown className={`size-5 shrink-0 text-muted-foreground transition-transform duration-300 ease-out ${open ? "rotate-180" : ""}`} aria-hidden="true" />
+      </button>
+      <div className="drop-rows" data-open={open}>
+        <div>
+          <ul role="listbox" aria-labelledby={`${id}-label`} className="drop-inner mt-1 grid gap-1 rounded-2xl border bg-white p-2 shadow-[0_18px_36px_-22px_rgba(13,59,30,.45)]">
+            {options.map((o) => {
+              const on = o === value;
+              return (
+                <li key={o} role="option" aria-selected={on}>
+                  <button
+                    type="button"
+                    tabIndex={open ? 0 : -1}
+                    onClick={() => {
+                      onPick(o);
+                      setOpen(false);
+                    }}
+                    className={`flex min-h-11 w-full items-center justify-between gap-3 rounded-xl px-3 text-left text-[15.5px] transition-colors ${on ? "bg-tint font-semibold text-forest" : "text-ink hover:bg-canvas"}`}
+                  >
+                    {o}
+                    {on ? <Check className="size-4" strokeWidth={3} aria-hidden="true" /> : null}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      </div>
+      {error ? <p className="text-sm font-medium text-bad">{error}</p> : null}
+    </div>
+  );
+}
+
 export function DemoForm() {
   const [step, setStep] = useState(0);
   // Which way we are moving, so the next step slides in from the right (forward) or the left (back).
@@ -177,7 +241,7 @@ export function DemoForm() {
       message: "",
     },
   });
-  const [farmName, farmTypes, primary, accent, contactVia] = useWatch({ control: form.control, name: ["farmName", "farmTypes", "colorPrimary", "colorAccent", "contactVia"] });
+  const [farmName, farmTypes, primary, accent, contactVia, teamSize] = useWatch({ control: form.control, name: ["farmName", "farmTypes", "colorPrimary", "colorAccent", "contactVia", "teamSize"] });
   const e = form.formState.errors;
   const last = STEPS.length - 1;
 
@@ -286,7 +350,7 @@ export function DemoForm() {
             <FormField id="d-city" label="Town or city" placeholder="e.g. Port Harcourt" error={e.city?.message} {...form.register("city")} />
           </div>
           <TypesDropdown selected={farmTypes ?? []} onToggle={toggleType} error={e.farmTypes?.message} />
-          <SelectField id="d-team" label="Staff" placeholder="Choose…" options={TEAM_SIZES.map((s) => ({ value: s, label: s }))} error={e.teamSize?.message} {...form.register("teamSize")} />
+          <ChoiceDropdown id="d-team" label="Staff" options={TEAM_SIZES} value={teamSize ?? ""} onPick={(v) => form.setValue("teamSize", v as Values["teamSize"], { shouldValidate: true })} error={e.teamSize?.message} />
         </Section>
       )}
 
@@ -315,8 +379,9 @@ export function DemoForm() {
               }
             }}
           />
+          {/* The logo's own colours get their own full-width row, so the six ready-made pairs keep their neat 3 x 2 grid. */}
           <div className="grid grid-cols-3 gap-2">
-            {[...(fromLogo ? [{ name: "From your logo", ...fromLogo }] : []), ...COLOUR_PAIRS].map((c) => {
+            {[...(fromLogo ? [{ name: "From your logo", ...fromLogo, wide: true }] : []), ...COLOUR_PAIRS.map((c) => ({ ...c, wide: false }))].map((c) => {
               const on = primary === c.primary && accent === c.accent;
               return (
                 <button
@@ -328,13 +393,13 @@ export function DemoForm() {
                     setColour("colorPrimary", c.primary);
                     setColour("colorAccent", c.accent);
                   }}
-                  className={`grid gap-1 rounded-xl border p-1.5 text-[12px] font-medium transition-colors ${on ? "border-forest ring-2 ring-forest/25" : "border-input hover:border-forest/50"}`}
+                  className={`rounded-xl border p-1.5 text-[12px] font-medium transition-colors ${c.wide ? "col-span-3 flex items-center gap-3 px-2.5 text-[13px]" : "grid content-start gap-1 text-center"} ${on ? "border-forest ring-2 ring-forest/25" : "border-input hover:border-forest/50"}`}
                 >
-                  <span className="flex h-5 overflow-hidden rounded-md">
+                  <span className={`flex h-5 overflow-hidden rounded-md ${c.wide ? "w-16 shrink-0" : ""}`}>
                     <span className="flex-[2]" style={{ background: c.primary }} />
                     <span className="flex-1" style={{ background: c.accent }} />
                   </span>
-                  {c.name}
+                  <span className="truncate">{c.name}</span>
                 </button>
               );
             })}

@@ -2,7 +2,7 @@ import { LogoMark } from "@/components/logo-mark";
 import type { FarmContext } from "@/lib/farm";
 
 /** The farm's logo and name, read from the farms table. */
-export function FarmBrand({ farm, size = 44 }: { farm: FarmContext["farm"]; size?: number }) {
+export function FarmBrand({ farm, size = 44, hideName = false }: { farm: FarmContext["farm"]; size?: number; /** Logo only. The name stays available to screen readers. */ hideName?: boolean }) {
   return (
     <div className="flex min-w-0 items-center gap-3">
       {farm.logoUrl ? (
@@ -12,7 +12,7 @@ export function FarmBrand({ farm, size = 44 }: { farm: FarmContext["farm"]; size
       ) : (
         <LogoMark size={size} />
       )}
-      <span className="truncate font-heading text-[22px] leading-tight font-medium text-white">{farm.name}</span>
+      <span className={hideName ? "sr-only" : "truncate font-heading text-[22px] leading-tight font-medium text-white"}>{farm.name}</span>
     </div>
   );
 }

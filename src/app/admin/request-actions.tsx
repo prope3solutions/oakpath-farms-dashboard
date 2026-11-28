@@ -5,6 +5,7 @@ import { LogoMark } from "@/components/logo-mark";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { whatsappNumber } from "@/lib/invite-link";
 import { contrastWithWhite } from "@/lib/validation";
 import { approveRequestAction, declineRequestAction } from "./actions";
@@ -30,6 +31,7 @@ type Props = {
 export function RequestActions(p: Props) {
   const router = useRouter();
   const [pending, start] = useTransition();
+  const ask = useConfirm();
   const [link, setLink] = useState(p.link);
   const emailed = p.emailed;
   const [error, setError] = useState<string>();
@@ -135,8 +137,8 @@ export function RequestActions(p: Props) {
           size="lg"
           variant="ghost"
           disabled={pending}
-          onClick={() => {
-            if (!window.confirm(`Decline the request from ${p.farmName}?`)) return;
+          onClick={async () => {
+            if (!(await ask.confirm({ title: "Decline this request?", message: `${p.farmName} will not get a farm. You can still contact them yourself.`, confirmLabel: "Yes, decline" }))) return;
             start(async () => {
               const r = await declineRequestAction(p.id);
               if (!r.ok) setError(r.error);
@@ -147,6 +149,7 @@ export function RequestActions(p: Props) {
           Decline
         </Button>
       </div>
+      {ask.dialog}
       {error ? <p className="text-sm font-medium text-bad">{error}</p> : null}
     </div>
   );

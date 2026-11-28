@@ -8,9 +8,9 @@ import { APP_LOGO_IS_FIRST_LETTER, APP_LOGO_SHARP, APP_NAME, APP_NAME_AFTER_LOGO
  *
  * size "lg" is for the top bar of a page; "md" for the footer and small spots.
  */
-export function PlatformMark({ tone = "light", size = "md", className = "" }: { tone?: "light" | "dark"; size?: "md" | "lg"; className?: string }) {
+export function PlatformMark({ tone = "light", size = "md", className = "" }: { tone?: "light" | "dark"; size?: "md" | "lg" | "xl"; className?: string }) {
   const letter = APP_LOGO_IS_FIRST_LETTER;
-  const text = size === "lg" ? "text-[22px] min-[400px]:text-[25px] sm:text-[34px]" : "text-[19px] sm:text-[22px]";
+  const text = size === "xl" ? "text-[30px] min-[400px]:text-[34px] sm:text-[50px]" : size === "lg" ? "text-[22px] min-[400px]:text-[25px] sm:text-[34px]" : "text-[19px] sm:text-[22px]";
   return (
     <span role="img" aria-label={APP_NAME} className={`flex min-w-0 ${text} ${letter ? "items-baseline gap-[0.08em]" : "items-center gap-2 sm:gap-2.5"} ${className}`}>
       {/* Platform logo from config; plain img so any address works. */}

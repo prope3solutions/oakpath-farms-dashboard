@@ -12,7 +12,8 @@ export function JoinButton({ token }: { token: string }) {
     <div className="grid gap-4">
       <FormError>{error}</FormError>
       <Button
-        size="touch"
+        variant="brand"
+        size="cta"
         disabled={pending}
         onClick={() =>
           startTransition(async () => {
