@@ -45,10 +45,10 @@ export default async function OverviewPage({ searchParams }: PageProps<"/overvie
       {isNewFarm ? <GetStarted role={role} staffCount={d.staffCount} /> : null}
 
       <div className="grid grid-cols-1 gap-[18px] sm:grid-cols-2 lg:grid-cols-12">
-        <Kpi label="Revenue" value={d.totals.revenue_kobo} prev={d.prevTotals.revenue_kobo} goodWhenUp values={d.chart.revenue} color={C.revenue} empty={d.totals.sales_count === 0 ? "No sales yet" : undefined} />
-        <Kpi label="Expenses" value={d.totals.expenses_kobo} prev={d.prevTotals.expenses_kobo} goodWhenUp={false} values={d.chart.expenses} color={C.expenses} empty={d.totals.expense_count === 0 ? "No expenses yet" : undefined} />
-        <Kpi label="Net profit" value={net} prev={prevNet} goodWhenUp values={d.chart.revenue.map((r, i) => r - d.chart.expenses[i])} color={C.net} empty={!hasMoney ? "Nothing recorded yet" : undefined} />
-        <Kpi label="Not paid yet" value={d.totals.unpaid_kobo} goodWhenUp={false} color={C.unpaid} note={d.totals.unpaid_kobo > 0 ? "Sales waiting for payment" : "Every sale is paid"} />
+        <Kpi label="Revenue" value={d.totals.revenue_kobo} prev={d.prevTotals.revenue_kobo} goodWhenUp values={d.chart.revenue} empty={d.totals.sales_count === 0 ? "No sales yet" : undefined} />
+        <Kpi label="Expenses" value={d.totals.expenses_kobo} prev={d.prevTotals.expenses_kobo} goodWhenUp={false} values={d.chart.expenses} empty={d.totals.expense_count === 0 ? "No expenses yet" : undefined} />
+        <Kpi label="Net profit" value={net} prev={prevNet} goodWhenUp values={d.chart.revenue.map((r, i) => r - d.chart.expenses[i])} empty={!hasMoney ? "Nothing recorded yet" : undefined} />
+        <Kpi label="Not paid yet" value={d.totals.unpaid_kobo} goodWhenUp={false} note={d.totals.unpaid_kobo > 0 ? "Sales waiting for payment" : "Every sale is paid"} />
 
         <Card className="lg:col-span-8" title="Revenue and expenses" aside={period.name}>
           {hasMoney ? (
@@ -170,7 +170,7 @@ function Card({ title, aside, className = "", children }: { title: string; aside
   );
 }
 
-function Kpi({ label, value, prev, goodWhenUp, values, color, empty, note }: { label: string; value: number; prev?: number; goodWhenUp: boolean; values?: number[]; color: string; empty?: string; note?: string }) {
+function Kpi({ label, value, prev, goodWhenUp, values, empty, note }: { label: string; value: number; prev?: number; goodWhenUp: boolean; values?: number[]; empty?: string; note?: string }) {
   let delta: React.ReactNode = null;
   if (empty) delta = <span className="text-muted-foreground">{empty}</span>;
   else if (note) delta = <span className="text-muted-foreground">{note}</span>;
@@ -190,13 +190,16 @@ function Kpi({ label, value, prev, goodWhenUp, values, color, empty, note }: { l
     }
   }
   return (
-    <div className="relative min-w-0 overflow-hidden rounded-2xl border bg-white py-4 pr-[18px] pl-[22px] lg:col-span-3">
-      <span className="absolute inset-y-0 left-0 w-1.5" style={{ background: color }} aria-hidden="true" />
-      <p className="font-medium text-muted-foreground">{label}</p>
-      <p className="mt-0.5 mb-1.5 text-[31px] leading-tight font-bold tracking-[-.01em] tabular"><AnimatedNumber value={value} />
-      </p>
-      <p className="flex flex-wrap items-center gap-2 text-[13px]">{delta}</p>
-      {values && !empty ? <Sparkline values={values} color={color} /> : null}
+    // Tight and calm: white, no coloured edge, the figure beside a small trend line in one soft colour.
+    <div className="min-w-0 rounded-2xl bg-white px-4 py-3.5 shadow-[0_1px_2px_rgba(16,40,24,.05),0_10px_28px_-14px_rgba(16,40,24,.18)] ring-1 ring-black/[.04] lg:col-span-3">
+      <p className="text-[13.5px] font-medium text-muted-foreground">{label}</p>
+      <div className="mt-0.5 flex items-center justify-between gap-3">
+        <p className="text-[28px] leading-tight font-bold tracking-[-.01em] tabular">
+          <AnimatedNumber value={value} />
+        </p>
+        {values && !empty ? <Sparkline values={values} color="var(--forest-2)" width={84} height={30} className="" /> : null}
+      </div>
+      <p className="mt-1 flex flex-wrap items-center gap-x-2 text-[12.5px]">{delta}</p>
     </div>
   );
 }

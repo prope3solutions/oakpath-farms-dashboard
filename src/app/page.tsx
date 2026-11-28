@@ -19,6 +19,7 @@ import { Faq } from "@/components/site/faq";
 import { HistoryMock } from "@/components/site/history-mock";
 import { LogoMark } from "@/components/logo-mark";
 import { KindsMarquee } from "@/components/site/kinds-marquee";
+import { OwnersStats } from "@/components/site/owners-stats";
 import { PhotoStack, type StackCard } from "@/components/site/photo-stack";
 import { PhoneMock } from "@/components/site/mocks";
 import { SiteFooter } from "@/components/site/site-footer";
@@ -101,7 +102,7 @@ export default async function Landing() {
   }
 
   return (
-    <div className="flex min-h-full flex-col bg-canvas">
+    <div id="top" className="flex min-h-full flex-col bg-canvas">
       {/* ------------------------------------------------------------------ Hero */}
       <section className="relative overflow-hidden bg-forest text-white">
         {/* Green with soft glows and a sand texture at the back. No photo behind the photos. */}
@@ -120,7 +121,7 @@ export default async function Landing() {
             <p className="mt-6 max-w-[500px] text-[19px] leading-relaxed text-[#d7e6d3]">Staff record stock, sales and work in a few taps. You see everything, live.</p>
             <div className="mt-8 flex flex-wrap gap-3">
               <BookDemoButton />
-              <Link href="/login" className={`${BTN} h-[60px] border border-white/30 text-white hover:bg-white/10`}>
+              <Link href="/login" className={`${BTN} h-12 border border-white/30 text-white hover:bg-white/10 max-sm:px-5 max-sm:text-[15px] sm:h-[60px]`}>
                 Farm login
               </Link>
             </div>
@@ -160,28 +161,8 @@ export default async function Landing() {
                 </div>
               </div>
 
-              {/* Calm numbers: cream, sun and white only. */}
-              <div className="rounded-[24px] bg-white/10 p-6 ring-1 ring-white/20 backdrop-blur-md sm:p-8">
-                <p className="text-[13px] font-semibold tracking-wide text-white/70 uppercase">Last 30 days · example</p>
-                <dl className="mt-5 grid gap-5 min-[480px]:grid-cols-3 min-[480px]:gap-4">
-                  {[
-                    ["Money in", "₦4.82M", false],
-                    ["Money out", "₦2.31M", false],
-                    ["Profit", "₦2.51M", true],
-                  ].map(([k, v, hot]) => (
-                    <div key={String(k)} className="flex items-baseline justify-between gap-4 min-[480px]:block">
-                      <dt className="text-[13px] text-white/70">{k}</dt>
-                      <dd className={`font-heading text-[30px] leading-none font-semibold tabular-nums min-[480px]:mt-1 sm:text-[34px] ${hot ? "text-sun" : "text-white"}`}>{v}</dd>
-                    </div>
-                  ))}
-                </dl>
-                <div aria-hidden="true" className="mt-7 flex h-24 items-end gap-1.5">
-                  {[42, 55, 48, 63, 58, 72, 66, 81, 77, 88, 84, 95].map((h, i, a) => (
-                    <span key={i} className={`flex-1 rounded-t-[3px] ${i === a.length - 1 ? "bg-sun" : "bg-white/45"}`} style={{ height: `${h}%` }} />
-                  ))}
-                </div>
-                <p className="mt-6 text-[15px] text-white/85">Layer mash: 5 days left. One customer owes ₦320,000.</p>
-              </div>
+              {/* Calm numbers: cream, sun and white only. They count and fill when scrolled into view. */}
+              <OwnersStats />
             </div>
           </div>
         </div>

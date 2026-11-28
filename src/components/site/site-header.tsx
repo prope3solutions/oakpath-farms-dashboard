@@ -26,7 +26,7 @@ export function SiteHeader() {
               </li>
             ))}
           </ul>
-          <Link href="/login" className="rounded-lg px-2 py-2 text-[14.5px] font-medium sm:text-[15px] text-[#dcebd8] transition-colors hover:text-white sm:px-3">
+          <Link href="/login" className="rounded-lg px-2 py-2 max-[380px]:hidden text-[14.5px] font-medium sm:text-[15px] text-[#dcebd8] transition-colors hover:text-white sm:px-3">
             <span className="sm:hidden">Log in</span>
             <span className="hidden sm:inline">Farm login</span>
           </Link>

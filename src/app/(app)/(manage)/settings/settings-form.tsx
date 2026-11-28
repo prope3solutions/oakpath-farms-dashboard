@@ -87,7 +87,7 @@ export function SettingsForm({ initial }: { initial: Values }) {
             <span className="font-heading text-[22px] text-white">{name || "Farm name"}</span>
           </div>
           <div className="mt-5 grid gap-1 text-[#dcebd8]">
-            <span className="rounded-xl bg-white/10 px-3 py-2 text-white" style={{ boxShadow: `inset 3px 0 0 ${accent || DEFAULT_ACCENT}` }}>
+            <span className="rounded-xl bg-white/10 px-3 py-2 text-white">
               Overview
             </span>
             <span className="flex items-center justify-between px-3 py-2">
