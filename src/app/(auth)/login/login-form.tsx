@@ -6,7 +6,7 @@ import { useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
 import { FormError, FormField } from "@/components/form-field";
-import { Button } from "@/components/ui/button";
+import { PILL_PRIMARY } from "@/components/pill-button";
 import { loginSchema } from "@/lib/validation";
 import { loginAction } from "../actions";
 
@@ -49,9 +49,9 @@ export function LoginForm({ next, defaultEmail }: { next?: string; defaultEmail?
         Forgot password?
       </Link>
       <FormError>{error}</FormError>
-      <Button type="submit" size="touch" disabled={pending}>
+      <button type="submit" disabled={pending} className={`${PILL_PRIMARY} w-full`}>
         {pending ? "Signing in…" : "Sign in"}
-      </Button>
+      </button>
     </form>
   );
 }

@@ -9,6 +9,7 @@ import type { z } from "zod";
 import { FormError, FormField, SelectField, TextAreaField } from "@/components/form-field";
 import { LogoMark } from "@/components/logo-mark";
 import { LogoPicker } from "@/components/logo-picker";
+import { PILL_PRIMARY } from "@/components/pill-button";
 import { COLOUR_PAIRS, CONTACT_VIA, FARM_TYPES, NG_STATES, TEAM_SIZES } from "@/lib/farm-request";
 import { contrastWithWhite, farmRequestSchema } from "@/lib/validation";
 import { requestFarmAction, uploadRequestLogoAction } from "./actions";
@@ -394,7 +395,7 @@ export function DemoForm() {
           <button
             type="button"
             onClick={() => goTo(step - 1)}
-            className="inline-flex h-14 items-center justify-center rounded-full border border-forest/25 bg-white px-8 text-[17px] font-semibold text-forest transition-[transform,background-color] duration-200 ease-out hover:bg-tint active:scale-[0.97]"
+            className="inline-flex h-12 items-center justify-center rounded-full border border-forest/25 bg-white px-7 text-[16px] font-semibold text-forest transition-[transform,background-color] duration-200 ease-out hover:bg-tint active:scale-[0.97]"
           >
             Back
           </button>
@@ -402,7 +403,7 @@ export function DemoForm() {
         <button
           type="submit"
           disabled={pending}
-          className="inline-flex h-14 flex-1 items-center justify-center rounded-full bg-gradient-to-b from-forest-2 to-forest text-[17px] font-semibold text-white shadow-[0_16px_30px_-14px_rgba(13,59,30,.75)] ring-1 ring-forest transition-[transform,box-shadow,opacity] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-[0_20px_34px_-14px_rgba(13,59,30,.8)] active:scale-[0.97] disabled:opacity-60"
+          className={`${PILL_PRIMARY} flex-1`}
         >
           {pending ? "Sending…" : step < last ? "Next" : "Send"}
         </button>
