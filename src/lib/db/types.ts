@@ -126,6 +126,7 @@ export type Database = {
           full_name: string
           id: string
           invite_id: string | null
+          logo_path: string | null
           message: string | null
           phone: string
           reviewed_at: string | null
@@ -149,6 +150,7 @@ export type Database = {
           full_name: string
           id?: string
           invite_id?: string | null
+          logo_path?: string | null
           message?: string | null
           phone: string
           reviewed_at?: string | null
@@ -172,6 +174,7 @@ export type Database = {
           full_name?: string
           id?: string
           invite_id?: string | null
+          logo_path?: string | null
           message?: string | null
           phone?: string
           reviewed_at?: string | null
@@ -856,7 +859,15 @@ export type Database = {
     }
     Functions: {
       accept_invite: { Args: { p_token: string }; Returns: string }
-      approve_farm_request: { Args: { p_request: string }; Returns: string }
+      approve_farm_request: {
+        Args: {
+          p_color_accent?: string
+          p_color_primary?: string
+          p_logo_url?: string
+          p_request: string
+        }
+        Returns: string
+      }
       create_farm: { Args: { p_name: string }; Returns: string }
       decline_farm_request: { Args: { p_request: string }; Returns: undefined }
       expenses_by_category: {
@@ -973,6 +984,7 @@ export type Database = {
           p_farm_name: string
           p_farm_types: string[]
           p_full_name: string
+          p_logo_path?: string
           p_message: string
           p_phone: string
           p_state: string

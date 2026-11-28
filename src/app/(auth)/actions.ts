@@ -1,9 +1,9 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { getSessionUser, signInWithPassword, signOut, signUpWithPassword } from "@/lib/auth";
+import { getSessionUser, sendPasswordReset, signInWithPassword, signOut, signUpWithPassword, updatePassword } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { type ActionResult, loginSchema, safeNext, signupSchema } from "@/lib/validation";
+import { type ActionResult, forgotPasswordSchema, loginSchema, newPasswordSchema, safeNext, signupSchema } from "@/lib/validation";
 
 export async function loginAction(input: unknown, next?: string): Promise<ActionResult> {
   const parsed = loginSchema.safeParse(input);
@@ -31,6 +31,22 @@ export async function acceptInviteAction(token: string): Promise<ActionResult> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("accept_invite", { p_token: token });
   if (error) return { ok: false, error: error.message };
+  redirect("/");
+}
+
+export async function forgotPasswordAction(input: unknown): Promise<ActionResult> {
+  const parsed = forgotPasswordSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "Enter a valid email address." };
+  await sendPasswordReset(parsed.data.email);
+  return { ok: true, message: `If ${parsed.data.email} has an account, we sent it a link. Open it to choose a new password. Check your spam folder too.` };
+}
+
+export async function newPasswordAction(input: unknown): Promise<ActionResult> {
+  if (!(await getSessionUser())) return { ok: false, error: "This link has expired. Ask for a new one." };
+  const parsed = newPasswordSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the passwords." };
+  const result = await updatePassword(parsed.data.password);
+  if (!result.ok) return result;
   redirect("/");
 }
 

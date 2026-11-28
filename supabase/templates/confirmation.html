@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Confirm your email</title></head>
+<body style="margin:0;padding:0;background:#f3f7ec;font-family:Helvetica,Arial,sans-serif;color:#15271b;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f7ec;padding:24px 12px;">
+<tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e1e9d8;">
+<tr><td style="background:#0D3B1E;padding:20px 28px;">
+<table role="presentation" cellpadding="0" cellspacing="0"><tr>
+<td style="padding-right:10px;vertical-align:middle;"><img src="{{ .SiteURL }}/brand/logo-mark.png" width="36" height="36" alt="" style="display:block;border:0;"></td>
+<td style="vertical-align:middle;font-family:Georgia,'Times New Roman',serif;font-size:22px;color:#ffffff;">Oak Path Farms</td>
+</tr></table>
+</td></tr>
+<tr><td style="padding:28px 28px 8px;font-size:16px;line-height:1.55;">
+<h1 style="margin:0 0 12px;font-family:Georgia,'Times New Roman',serif;font-weight:normal;font-size:26px;color:#0D3B1E;">Confirm your email</h1>
+<p style="margin:0 0 12px;">Tap the button to confirm {{ .Email }} and finish joining your farm.</p>
+<p style="margin:24px 0;"><a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&amp;type=email&amp;next={{ .RedirectTo }}" style="display:inline-block;background:#0D3B1E;color:#FFC954;text-decoration:none;font-weight:bold;font-size:16px;padding:14px 26px;border-radius:12px;">Confirm my email</a></p>
+</td></tr>
+<tr><td style="padding:8px 28px 28px;font-size:13px;color:#5b6f61;">If you didn't sign up, ignore this email.</td></tr>
+</table>
+</td></tr></table>
+</body>
+</html>

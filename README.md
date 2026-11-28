@@ -47,6 +47,26 @@ insert into public.platform_admins (user_id)
 select id from public.profiles where lower(email) = lower('you@example.com');
 ```
 
+## Email
+
+The app sends its own emails with nodemailer over SMTP (`src/lib/email`): "we got your request", "new request" to the platform team, "your farm is ready" with the owner link, and staff invites. Settings are in `.env.example` (`SMTP_*`, `EMAIL_FROM`, `ADMIN_NOTIFY_EMAIL`). Free options: Gmail with an app password, or Brevo (300 a day). With no `SMTP_HOST`, nothing is sent and screens show the link to copy or share on WhatsApp instead.
+
+Password reset emails are sent by Supabase Auth, not the app. On the hosted project, in the Supabase dashboard:
+
+1. **Authentication > Emails > SMTP Settings**: turn on custom SMTP and enter the same SMTP details. (Supabase's built-in sender only reaches project team members and is limited to a few emails an hour.)
+2. **Authentication > Email Templates**: paste `supabase/templates/recovery.html` into *Reset password* and `confirmation.html` into *Confirm signup*. Their links work even when opened in another browser or mail app.
+3. **Authentication > URL Configuration**: set Site URL to the app's address and add `<app address>/**` to Redirect URLs.
+
+Locally, every email lands in Mailpit at http://127.0.0.1:55324.
+
+## Logos
+
+Logos live in a public Supabase Storage bucket, `logos` (`supabase/migrations/*_storage_adapter.sql`, wrapped by `src/lib/storage`). Farmers can upload one on Book a demo, and owners can change it in Farm settings. Images are shrunk to 512 px in the browser before upload, and the demo form suggests brand colours from the logo.
+
+## Troubleshooting local Supabase
+
+`supabase link` writes image versions into `supabase/.temp/` (`*-version`, `storage-migration`). If they don't match the CLI's own set, local start fails (missing image, storage "Migration ... not found", or storage "Invalid Compact JWS"). Rename those files (for example add `.bak`), then run `npx supabase stop --no-backup` and `npm run db:start`. The local publishable key is printed by `npx supabase status`, and it must match `.env.local`.
+
 ## Demo
 
 To show the app to a manager or staff, see [docs/demo-guide.md](docs/demo-guide.md). Demo logins (password `farm-demo-1`): `manager@demo.local`, `staff@demo.local`, `owner@demo.local`, and `admin@demo.local` (platform admin, reviews farm requests). They exist only in the local database.

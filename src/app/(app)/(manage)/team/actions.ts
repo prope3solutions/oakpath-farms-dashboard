@@ -3,12 +3,14 @@
 import { revalidatePath } from "next/cache";
 import type { Result } from "@/components/manage/action-button";
 import { requireFarm } from "@/lib/farm";
+import { sendEmail } from "@/lib/email";
+import { staffInviteEmail } from "@/lib/email/templates";
 import { inviteLink } from "@/lib/invite-link";
 import { zonedToUtc } from "@/lib/periods";
 import { createClient } from "@/lib/supabase/server";
 import { inviteSchema, taskSchema } from "@/lib/validation";
 
-export type InviteResult = { ok: true; link: string; email: string } | { ok: false; error: string };
+export type InviteResult = { ok: true; link: string; email: string; emailed: boolean } | { ok: false; error: string };
 
 const refresh = () => {
   revalidatePath("/team");
@@ -36,7 +38,9 @@ export async function createInviteAction(input: unknown): Promise<InviteResult> 
     return { ok: false, error: "Could not create the invite. Please try again." };
   }
   revalidatePath("/team");
-  return { ok: true, link: inviteLink(data.token), email: parsed.data.email };
+  const link = inviteLink(data.token);
+  const { sent } = await sendEmail(staffInviteEmail(parsed.data.email, { farmName: farm.name, role: parsed.data.role, link }));
+  return { ok: true, link, email: parsed.data.email, emailed: sent };
 }
 
 export async function cancelInviteAction(inviteId: string): Promise<Result> {

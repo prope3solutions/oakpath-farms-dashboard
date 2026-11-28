@@ -5,10 +5,11 @@ import { Sprout } from "lucide-react";
 import { useForm, useWatch } from "react-hook-form";
 import type { z } from "zod";
 import { FormError, FormField, FormOk, SelectField } from "@/components/form-field";
+import { LogoPicker } from "@/components/logo-picker";
 import { useSubmit } from "@/components/manage/use-submit";
 import { Button } from "@/components/ui/button";
 import { farmSettingsSchema, TIMEZONES } from "@/lib/validation";
-import { saveFarmSettingsAction } from "./actions";
+import { saveFarmSettingsAction, uploadFarmLogoAction } from "./actions";
 
 type Values = z.input<typeof farmSettingsSchema>;
 
@@ -47,14 +48,20 @@ export function SettingsForm({ initial }: { initial: Values }) {
     <div className="grid items-start gap-[18px] lg:grid-cols-[minmax(0,1fr)_340px]">
       <form onSubmit={form.handleSubmit(() => submit(form.getValues()))} noValidate className="grid gap-5">
         <FormField id="s-name" label="Farm name" error={e.name?.message} {...form.register("name")} />
-        <FormField
-          id="s-logo"
-          label="Logo (web address)"
-          placeholder="https://… or /brand/logo-mark.png"
-          error={e.logoUrl?.message}
-          hint="A square image works best. Leave empty to show a leaf icon."
-          {...form.register("logoUrl")}
+        <LogoPicker
+          label="Logo"
+          hint="A square PNG with a clear background works best. Tap Save to use it."
+          previewUrl={logoUrl || null}
+          onRemove={() => form.setValue("logoUrl", "", { shouldDirty: true })}
+          onPicked={async (picked) => {
+            const fd = new FormData();
+            fd.append("logo", picked.file);
+            const r = await uploadFarmLogoAction(fd);
+            if (!r.ok) return r.error;
+            form.setValue("logoUrl", r.url, { shouldDirty: true, shouldValidate: true });
+          }}
         />
+        {e.logoUrl ? <p className="-mt-3 text-sm font-medium text-bad">{e.logoUrl.message}</p> : null}
         <div className="grid gap-5 sm:grid-cols-2">
           <ColourField id="s-primary" label="Main colour" value={primary ?? ""} fallback={DEFAULT_PRIMARY} onChange={set("colorPrimary")} error={e.colorPrimary?.message} hint="Sidebar, headings and buttons. Must be dark." />
           <ColourField id="s-accent" label="Accent colour" value={accent ?? ""} fallback={DEFAULT_ACCENT} onChange={set("colorAccent")} error={e.colorAccent?.message} hint="Highlights and badges." />

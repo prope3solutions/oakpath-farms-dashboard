@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { refreshSession } from "@/lib/supabase/proxy";
 
 // Pages anyone can open without signing in.
-const PUBLIC_PATHS = ["/login", "/signup", "/demo", "/invite", "/auth", "/mockup.html"];
+const PUBLIC_PATHS = ["/login", "/signup", "/demo", "/forgot-password", "/invite", "/auth", "/mockup.html"];
 
 export async function proxy(request: NextRequest) {
   const { response, signedIn } = await refreshSession(request);

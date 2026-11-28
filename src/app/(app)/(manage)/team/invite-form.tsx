@@ -16,7 +16,7 @@ type Values = z.input<typeof inviteSchema>;
 export function InviteForm({ farmName }: { farmName: string }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string>();
-  const [done, setDone] = useState<{ link: string; email: string }>();
+  const [done, setDone] = useState<{ link: string; email: string; emailed: boolean }>();
   const [copied, setCopied] = useState(false);
   const form = useForm<Values>({
     resolver: zodResolver(inviteSchema),
@@ -28,7 +28,7 @@ export function InviteForm({ farmName }: { farmName: string }) {
     startTransition(async () => {
       const result = await createInviteAction(values);
       if (result.ok) {
-        setDone({ link: result.link, email: result.email });
+        setDone({ link: result.link, email: result.email, emailed: result.emailed });
         form.reset();
       } else setError(result.error);
     });
@@ -39,7 +39,9 @@ export function InviteForm({ farmName }: { farmName: string }) {
     return (
       <div className="grid gap-4">
         <p role="status" className="rounded-xl bg-good-bg p-4 font-medium text-good">
-          Invite ready for {done.email}. Send them this link. It works once and lasts 14 days.
+          {done.emailed
+            ? `Invite emailed to ${done.email}. You can also send them the link on WhatsApp. It works once and lasts 14 days.`
+            : `Invite ready for ${done.email}. Send them this link. It works once and lasts 14 days.`}
         </p>
         <p className="rounded-lg border bg-tint px-3 py-2.5 text-sm break-all">{done.link}</p>
         <div className="flex flex-wrap gap-2">

@@ -51,6 +51,8 @@ create table public.farm_requests (
   team_size      text check (length(team_size) <= 30),
   color_primary  text check (color_primary ~ '^#[0-9A-Fa-f]{6}$'),
   color_accent   text check (color_accent  ~ '^#[0-9A-Fa-f]{6}$'),
+  -- Path of an uploaded logo in the "logos" bucket, e.g. requests/<uuid>.png
+  logo_path      text check (logo_path ~ '^requests/[0-9a-f-]{36}\.(png|jpg|jpeg|webp)$'),
   contact_via    text check (contact_via in ('whatsapp', 'phone', 'email')),
   best_time      text check (length(best_time) <= 80),
   message        text check (length(message) <= 1000),
@@ -76,7 +78,7 @@ create policy farm_requests_select on public.farm_requests for select to authent
 create or replace function public.request_farm(
   p_full_name text, p_farm_name text, p_email text, p_phone text, p_state text, p_city text,
   p_farm_types text[], p_team_size text, p_color_primary text, p_color_accent text,
-  p_contact_via text, p_best_time text, p_message text
+  p_contact_via text, p_best_time text, p_message text, p_logo_path text default null
 )
 returns void
 language plpgsql
@@ -94,18 +96,19 @@ begin
     state = trim(p_state), city = nullif(trim(p_city), ''), farm_types = coalesce(p_farm_types, '{}'),
     team_size = nullif(p_team_size, ''), color_primary = nullif(p_color_primary, ''),
     color_accent = nullif(p_color_accent, ''), contact_via = nullif(p_contact_via, ''),
-    best_time = nullif(trim(p_best_time), ''), message = nullif(trim(p_message), ''), created_at = now()
+    best_time = nullif(trim(p_best_time), ''), message = nullif(trim(p_message), ''),
+    logo_path = coalesce(nullif(p_logo_path, ''), logo_path), created_at = now()
   where lower(email) = lower(trim(p_email)) and status = 'new' and deleted_at is null;
   if found then return; end if;
 
   insert into public.farm_requests (
     full_name, farm_name, email, phone, state, city, farm_types, team_size,
-    color_primary, color_accent, contact_via, best_time, message
+    color_primary, color_accent, contact_via, best_time, message, logo_path
   ) values (
     trim(p_full_name), trim(p_farm_name), lower(trim(p_email)), trim(p_phone), trim(p_state),
     nullif(trim(p_city), ''), coalesce(p_farm_types, '{}'), nullif(p_team_size, ''),
     nullif(p_color_primary, ''), nullif(p_color_accent, ''), nullif(p_contact_via, ''),
-    nullif(trim(p_best_time), ''), nullif(trim(p_message), '')
+    nullif(trim(p_best_time), ''), nullif(trim(p_message), ''), nullif(p_logo_path, '')
   );
 end
 $$;
@@ -128,8 +131,14 @@ create policy invites_update on public.invites for update to authenticated
 
 -- Approve: create the farm with the requested name and colours, and an owner
 -- invite for the requester's email. Returns the invite token for the link.
--- The admin is not made a member of the farm.
-create or replace function public.approve_farm_request(p_request uuid)
+-- The admin may adjust the colours (e.g. to match the logo) and passes the
+-- logo's public address. The admin is not made a member of the farm.
+create or replace function public.approve_farm_request(
+  p_request uuid,
+  p_color_primary text default null,
+  p_color_accent text default null,
+  p_logo_url text default null
+)
 returns uuid
 language plpgsql
 security definer
@@ -169,8 +178,15 @@ begin
     return v_inv.token;
   end if;
 
-  insert into public.farms (name, color_primary, color_accent, created_by)
-  values (v_req.farm_name, v_req.color_primary, v_req.color_accent, v_me)
+  if p_logo_url is not null and (p_logo_url !~ '^(https?://|/)\S+$' or length(p_logo_url) > 500) then
+    raise exception 'Logo address is not valid' using errcode = '22023';
+  end if;
+
+  insert into public.farms (name, color_primary, color_accent, logo_url, created_by)
+  values (v_req.farm_name,
+          coalesce(nullif(p_color_primary, ''), v_req.color_primary),
+          coalesce(nullif(p_color_accent, ''), v_req.color_accent),
+          nullif(p_logo_url, ''), v_me)
   returning id into v_farm;
 
   insert into public.invites (farm_id, email, role, job_title, created_by, expires_at)
@@ -245,11 +261,11 @@ begin
 end
 $$;
 
-revoke all on function public.request_farm(text, text, text, text, text, text, text[], text, text, text, text, text, text) from public;
-revoke all on function public.approve_farm_request(uuid) from public, anon;
+revoke all on function public.request_farm(text, text, text, text, text, text, text[], text, text, text, text, text, text, text) from public;
+revoke all on function public.approve_farm_request(uuid, text, text, text) from public, anon;
 revoke all on function public.decline_farm_request(uuid) from public, anon;
 revoke all on function public.farm_request_invites() from public, anon;
-grant execute on function public.request_farm(text, text, text, text, text, text, text[], text, text, text, text, text, text) to anon, authenticated;
-grant execute on function public.approve_farm_request(uuid) to authenticated;
+grant execute on function public.request_farm(text, text, text, text, text, text, text[], text, text, text, text, text, text, text) to anon, authenticated;
+grant execute on function public.approve_farm_request(uuid, text, text, text) to authenticated;
 grant execute on function public.decline_farm_request(uuid) to authenticated;
 grant execute on function public.farm_request_invites() to authenticated;

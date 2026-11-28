@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import type { Result } from "@/components/manage/action-button";
 import { requireFarm } from "@/lib/farm";
+import { uploadLogo, type UploadResult } from "@/lib/storage";
 import { createClient } from "@/lib/supabase/server";
 import { farmSettingsSchema } from "@/lib/validation";
 
@@ -26,4 +27,12 @@ export async function saveFarmSettingsAction(input: unknown): Promise<Result> {
   // Name, logo and colours show on every screen.
   revalidatePath("/", "layout");
   return { ok: true, message: "Saved. The new look applies everywhere." };
+}
+
+/** Stores a new logo for the farm. It takes effect when the owner taps Save. */
+export async function uploadFarmLogoAction(form: FormData): Promise<UploadResult> {
+  const { farm } = await requireFarm({ roles: ["owner"] });
+  const file = form.get("logo");
+  if (!(file instanceof File)) return { ok: false, error: "Choose an image." };
+  return uploadLogo(file, `farms/${farm.id}`);
 }

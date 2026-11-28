@@ -324,7 +324,8 @@ select pg_temp.refused($$select public.create_farm('Mine')$$, 'Owners cannot cre
 select pg_temp.ok((select count(*) from public.farm_requests where email = 'farmer@test.local') = 1, 'The same email twice keeps one request');
 select pg_temp.ok((select farm_name from public.farm_requests where email = 'farmer@test.local') = 'Green Acres Farm', 'The second send updates it');
 select pg_temp.ok((select count(*) from public.farms) = 0, 'Admins do not see farms they are not in');
-select set_config('test.token', public.approve_farm_request((select id from public.farm_requests where email = 'farmer@test.local'))::text, true);
+select set_config('test.token', public.approve_farm_request((select id from public.farm_requests where email = 'farmer@test.local'),
+  '#123D24', '', 'http://127.0.0.1:55321/storage/v1/object/public/logos/requests/11111111-2222-3333-4444-555555555555.png')::text, true);
 select pg_temp.ok((select status from public.farm_requests where email = 'farmer@test.local') = 'approved', 'An admin approves the request');
 select pg_temp.ok(public.approve_farm_request((select id from public.farm_requests where email = 'farmer@test.local')) = current_setting('test.token')::uuid,
   'Approving again gives the same link');
@@ -336,7 +337,9 @@ select pg_temp.ok((select role from public.get_invite(current_setting('test.toke
 :as_FRM
 select public.accept_invite(current_setting('test.token')::uuid);
 select pg_temp.ok((select f.name from public.farms f) = 'Green Acres Farm', 'The farmer joins and sees their farm');
-select pg_temp.ok((select color_primary from public.farms) = '#1E4D2B', 'The farm has the colours they asked for');
+select pg_temp.ok((select color_primary from public.farms) = '#123D24', 'The admin''s colour choice wins');
+select pg_temp.ok((select color_accent from public.farms) = '#F2C94C', 'An empty choice keeps the requested colour');
+select pg_temp.ok((select logo_url from public.farms) like '%/logos/requests/%', 'The farm gets the uploaded logo');
 select pg_temp.ok((select role from public.memberships where user_id = '00000000-0000-0000-0000-0000000000d2') = 'owner',
   'They are its owner');
 select pg_temp.ok((select count(*) from public.farm_requests) = 0, 'The farmer cannot read the requests table');

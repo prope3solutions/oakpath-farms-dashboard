@@ -11,6 +11,12 @@ export const loginSchema = z.object({
   password: z.string().min(1, "Enter your password."),
 });
 
+export const forgotPasswordSchema = z.object({ email: emailSchema });
+
+export const newPasswordSchema = z
+  .object({ password: passwordSchema, confirm: z.string() })
+  .refine((v) => v.password === v.confirm, { message: "The two passwords don't match.", path: ["confirm"] });
+
 export const signupSchema = z.object({
   fullName: z.string().trim().min(1, "Enter your name.").max(80),
   email: emailSchema,
@@ -202,7 +208,10 @@ export const farmSettingsSchema = z.object({
     .string()
     .trim()
     .max(500)
-    .refine((s) => s === "" || s.startsWith("/") || /^https:\/\/\S+$/.test(s), "Use a web address starting with https://"),
+    .refine(
+      (s) => s === "" || s.startsWith("/") || /^https:\/\/\S+$/.test(s) || s.startsWith(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/logos/`),
+      "Use a web address starting with https://",
+    ),
   colorPrimary: hexColour.refine((s) => s === "" || contrastWithWhite(s) >= 4.5, "This colour is too light for white text. Pick a darker one."),
   colorAccent: hexColour,
   timezone: z.enum(TIMEZONES),

@@ -55,7 +55,8 @@ export async function signUpWithPassword(input: {
     password: input.password,
     options: {
       data: { full_name: input.fullName },
-      emailRedirectTo: `${site}/auth/confirm?next=${encodeURIComponent(input.next)}`,
+      // The confirmation template links to /auth/confirm and passes this as "next".
+      emailRedirectTo: `${site}${input.next}`,
     },
   });
   if (error) {
@@ -74,7 +75,37 @@ export async function signUpWithPassword(input: {
   return { ok: true, needsEmailConfirmation: !data.session };
 }
 
-/** Finishes an email confirmation link (token_hash flow). */
+/**
+ * Emails a "choose a new password" link. Always reports success so the form
+ * never reveals which emails have accounts.
+ */
+export async function sendPasswordReset(email: string): Promise<void> {
+  const supabase = await createClient();
+  const site = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+  const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${site}/reset-password` });
+  if (error) console.error("[auth] password reset email failed:", error.message);
+}
+
+/** Sets a new password for the signed-in user (after a reset link). */
+export async function updatePassword(password: string): Promise<AuthResult> {
+  const supabase = await createClient();
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) {
+    if (error.code === "same_password") return { ok: false, error: "That is your current password. Choose a new one." };
+    if (error.code === "weak_password") return { ok: false, error: "Choose a longer password (at least 8 characters)." };
+    return { ok: false, error: "Could not change the password. Open the link from your email again." };
+  }
+  return { ok: true };
+}
+
+/** Finishes a link from a "?code=" redirect (PKCE flow, same browser only). */
+export async function exchangeCode(code: string) {
+  const supabase = await createClient();
+  const { error } = await supabase.auth.exchangeCodeForSession(code);
+  return !error;
+}
+
+/** Finishes an email link (token_hash flow, works in any browser). */
 export async function confirmEmail(tokenHash: string, type: "signup" | "email" | "invite" | "recovery") {
   const supabase = await createClient();
   const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type });

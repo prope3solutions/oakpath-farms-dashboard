@@ -6,6 +6,7 @@ import { PlatformMark } from "@/components/site/platform-mark";
 import { requireUser } from "@/lib/auth";
 import { isPlatformAdmin } from "@/lib/farm";
 import { inviteLink } from "@/lib/invite-link";
+import { logoUrl } from "@/lib/storage";
 import { createClient } from "@/lib/supabase/server";
 import { signOutAction } from "../(auth)/actions";
 import { RequestActions } from "./request-actions";
@@ -34,7 +35,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
   const user = await requireUser("/admin");
   if (!(await isPlatformAdmin(user.id))) redirect("/");
 
-  const { status: raw } = await searchParams;
+  const { status: raw, done, emailed } = await searchParams;
   const status: Status = TABS.find((t) => t.key === raw)?.key ?? "new";
 
   const supabase = await createClient();
@@ -87,13 +88,19 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
             const inv = inviteFor.get(r.id);
             const open = inv && !inv.accepted && Date.parse(inv.expires_at) > now;
             return (
-              <li key={r.id} className="grid gap-4 rounded-2xl border bg-white p-5 sm:p-6">
+              <li key={r.id} className={`grid gap-4 rounded-2xl border bg-white p-5 sm:p-6 ${done === r.id ? "ring-2 ring-leaf" : ""}`}>
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="flex min-w-0 items-center gap-3">
-                    <span className="flex h-11 w-14 shrink-0 overflow-hidden rounded-lg border" title="Requested colours">
-                      <span className="flex-[2]" style={{ background: r.color_primary ?? "#0D3B1E" }} />
-                      <span className="flex-1" style={{ background: r.color_accent ?? "#FFC954" }} />
-                    </span>
+                    {r.logo_path ? (
+                      // Uploaded logo from the request.
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={logoUrl(r.logo_path)} alt="" className="size-12 shrink-0 rounded-lg border object-contain p-1" />
+                    ) : (
+                      <span className="flex h-11 w-14 shrink-0 overflow-hidden rounded-lg border" title="Requested colours">
+                        <span className="flex-[2]" style={{ background: r.color_primary ?? "#0D3B1E" }} />
+                        <span className="flex-1" style={{ background: r.color_accent ?? "#FFC954" }} />
+                      </span>
+                    )}
                     <div className="min-w-0">
                       <h2 className="truncate text-[24px] leading-tight text-forest">{r.farm_name}</h2>
                       <p className="text-[15px] break-all text-muted-foreground">
@@ -146,8 +153,12 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
                   farmName={r.farm_name}
                   email={r.email}
                   phone={r.phone}
+                  logoUrl={r.logo_path ? logoUrl(r.logo_path) : null}
+                  primary={r.color_primary ?? "#0D3B1E"}
+                  accent={r.color_accent ?? "#FFC954"}
                   link={open ? inviteLink(inv.token) : undefined}
                   joined={inv?.accepted}
+                  emailed={done === r.id ? emailed === "1" : undefined}
                 />
               </li>
             );

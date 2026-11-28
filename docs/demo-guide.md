@@ -72,10 +72,12 @@ Sign in as `owner@demo.local`:
 Shows how a new farm gets onto the platform.
 
 1. Signed out, open http://localhost:3000. Walk through the landing page, then tap **Book a demo**.
-2. Fill in the form: pick a few farm types and a colour pair (the preview shows the farm name in those colours). Send it.
+2. Fill in the form. Pick a few farm types and upload a logo (try `assets/logo-full.jpg`). A "From your logo" colour pair appears and is selected, and the preview shows the farm name in those colours. Send it.
 3. In another browser (or after signing out), sign in as `admin@demo.local`. The request is at the top of **Farm requests**, next to two sample requests.
-4. Tap **Approve and create farm**. Copy the link (or tap WhatsApp to send it to the farmer's number).
-5. Open the link signed out. It says "Your farm is ready". Choose a name and password. The farmer lands on their own empty farm, in their colours.
+4. Adjust the colours if you like, then tap **Approve and create farm**. The owner link is emailed to the farmer. You can also copy it or send it on WhatsApp.
+5. Open http://127.0.0.1:55324 (Mailpit) to see the emails that were sent. Open the link from "Your farm ... is ready" in a signed-out browser. It says "Your farm is ready". Choose a name and password. The farmer lands on their own empty farm, with their logo and colours.
+
+**Forgot password:** on the sign-in page tap *Forgot password?*, enter `staff@demo.local`, then open the email in Mailpit.
 
 ## Not in the demo yet
 

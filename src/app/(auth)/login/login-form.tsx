@@ -1,6 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
@@ -44,6 +45,9 @@ export function LoginForm({ next, defaultEmail }: { next?: string; defaultEmail?
         error={form.formState.errors.password?.message}
         {...form.register("password")}
       />
+      <Link href="/forgot-password" className="-mt-2 justify-self-end text-sm font-semibold text-forest underline underline-offset-4">
+        Forgot password?
+      </Link>
       <FormError>{error}</FormError>
       <Button type="submit" size="touch" disabled={pending}>
         {pending ? "Signing in…" : "Sign in"}

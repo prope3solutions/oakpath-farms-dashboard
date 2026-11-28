@@ -7,9 +7,10 @@ import { useState, useTransition } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import type { z } from "zod";
 import { FormError, FormField, SelectField, TextAreaField } from "@/components/form-field";
+import { LogoPicker } from "@/components/logo-picker";
 import { COLOUR_PAIRS, CONTACT_VIA, FARM_TYPES, NG_STATES, TEAM_SIZES } from "@/lib/farm-request";
 import { contrastWithWhite, farmRequestSchema } from "@/lib/validation";
-import { requestFarmAction } from "./actions";
+import { requestFarmAction, uploadRequestLogoAction } from "./actions";
 
 type Values = z.input<typeof farmRequestSchema>;
 
@@ -29,6 +30,8 @@ export function DemoForm() {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string>();
   const [sentTo, setSentTo] = useState<{ name: string; via: string }>();
+  const [logo, setLogo] = useState<{ path: string; preview: string }>();
+  const [fromLogo, setFromLogo] = useState<{ primary: string; accent: string } | null>(null);
   const form = useForm<Values>({
     resolver: zodResolver(farmRequestSchema),
     defaultValues: {
@@ -59,7 +62,7 @@ export function DemoForm() {
   const onSubmit = form.handleSubmit((values) => {
     setError(undefined);
     startTransition(async () => {
-      const result = await requestFarmAction(values);
+      const result = await requestFarmAction(values, logo?.path);
       if (result.ok) {
         setSentTo({ name: values.fullName.split(" ")[0], via: CONTACT_VIA.find((c) => c.value === values.contactVia)?.label ?? "phone" });
         window.scrollTo({ top: 0, behavior: "smooth" });
@@ -149,8 +152,29 @@ export function DemoForm() {
       </Section>
 
       <Section title="Your brand" hint="Your staff will see the app in these colours. You can change them later.">
-        <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
-          {COLOUR_PAIRS.map((c) => {
+        <LogoPicker
+          label="Your logo (optional)"
+          hint="PNG or JPG. We will suggest colours from it. You can also send it later."
+          previewUrl={logo?.preview}
+          onRemove={() => {
+            setLogo(undefined);
+            setFromLogo(null);
+          }}
+          onPicked={async (picked) => {
+            const fd = new FormData();
+            fd.append("logo", picked.file);
+            const r = await uploadRequestLogoAction(fd);
+            if (!r.ok) return r.error;
+            setLogo({ path: r.path, preview: picked.previewUrl });
+            if (picked.colours) {
+              setFromLogo(picked.colours);
+              setColour("colorPrimary", picked.colours.primary);
+              setColour("colorAccent", picked.colours.accent);
+            }
+          }}
+        />
+        <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+          {[...(fromLogo ? [{ name: "From your logo", ...fromLogo }] : []), ...COLOUR_PAIRS].map((c) => {
             const on = primary === c.primary && accent === c.accent;
             return (
               <button
@@ -200,7 +224,6 @@ export function DemoForm() {
           </div>
         </div>
         {e.colorPrimary ? <p className="text-sm font-medium text-bad">{e.colorPrimary.message}</p> : null}
-        <p className="text-[14px] text-muted-foreground">Have a logo? Send it to us on WhatsApp after you book and we will add it.</p>
       </Section>
 
       <Section title="How should we reach you?">
