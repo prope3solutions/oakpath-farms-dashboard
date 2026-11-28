@@ -17,10 +17,13 @@ type Values = z.input<typeof signupSchema>;
 export function SignupForm({
   action,
   lockedEmail,
+  knownName,
   submitLabel,
 }: {
   action: (values: Values) => Promise<ActionResult>;
   lockedEmail?: string;
+  /** A name we already have (the owner gave it when booking): then we do not ask again. */
+  knownName?: string;
   submitLabel: string;
 }) {
   const [pending, startTransition] = useTransition();
@@ -28,7 +31,7 @@ export function SignupForm({
   const [message, setMessage] = useState<string>();
   const form = useForm<Values>({
     resolver: zodResolver(signupSchema),
-    defaultValues: { fullName: "", email: lockedEmail ?? "", password: "" },
+    defaultValues: { fullName: knownName ?? "", email: lockedEmail ?? "", password: "" },
   });
 
   const onSubmit = form.handleSubmit((values) => {
@@ -52,7 +55,7 @@ export function SignupForm({
   const errors = form.formState.errors;
   return (
     <form onSubmit={onSubmit} noValidate className="grid gap-4">
-      <FormField id="fullName" label="Your name" autoComplete="name" error={errors.fullName?.message} {...form.register("fullName")} />
+      {knownName ? null : <FormField id="fullName" label="Your name" autoComplete="name" error={errors.fullName?.message} {...form.register("fullName")} />}
       <FormField
         id="email"
         label="Email"

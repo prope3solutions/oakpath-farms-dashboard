@@ -1390,6 +1390,7 @@ export type Database = {
         Returns: {
           email: string
           farm_name: string
+          invitee_name: string
           is_open: boolean
           role: Database["public"]["Enums"]["farm_role"]
         }[]

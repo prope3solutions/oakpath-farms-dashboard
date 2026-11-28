@@ -71,15 +71,16 @@ export default async function InvitePage({ params }: PageProps<"/invite/[token]"
       <SignupForm
         action={signupFromInviteAction.bind(null, token)}
         lockedEmail={invite.email}
+        knownName={invite.invitee_name ?? undefined}
         submitLabel={isOwner ? "Create my account" : "Create login and join"}
       />
       <p className="mt-6 text-center text-sm text-muted-foreground">
-        Already have a login?{" "}
+        Already have an account?{" "}
         <Link
           href={`/login?next=${encodeURIComponent(`/invite/${token}`)}&email=${encodeURIComponent(invite.email)}`}
           className="font-semibold text-forest underline underline-offset-4"
         >
-          Sign in to join
+          Sign in
         </Link>
       </p>
     </AuthShell>
