@@ -1,7 +1,7 @@
 // Email bodies. Plain tables and inline styles so they look right in Gmail,
 // Outlook and phone mail apps. Every value a person typed is escaped.
 
-import { APP_LOGO, APP_NAME } from "@/lib/app-config";
+import { APP_LOGO, APP_LOGO_IS_FIRST_LETTER, APP_NAME, APP_NAME_AFTER_LOGO } from "@/lib/app-config";
 import type { Email } from "./index";
 
 const FOREST = "#0D3B1E";
@@ -27,8 +27,8 @@ function frame(title: string, body: string): string {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e1e9d8;">
 <tr><td style="background:${FOREST};padding:20px 28px;">
 <table role="presentation" cellpadding="0" cellspacing="0"><tr>
-<td style="padding-right:10px;vertical-align:middle;"><img src="${esc(absolute(APP_LOGO))}" width="36" height="36" alt="" style="display:block;border:0;"></td>
-<td style="vertical-align:middle;font-family:Georgia,'Times New Roman',serif;font-size:22px;color:#ffffff;">${esc(APP_NAME)}</td>
+<td style="padding-right:${APP_LOGO_IS_FIRST_LETTER ? 1 : 10}px;vertical-align:middle;"><img src="${esc(absolute(APP_LOGO))}" width="${APP_LOGO_IS_FIRST_LETTER ? 24 : 36}" height="${APP_LOGO_IS_FIRST_LETTER ? 24 : 36}" alt="${esc(APP_NAME)}" style="display:block;border:0;"></td>
+<td style="vertical-align:middle;font-family:Georgia,'Times New Roman',serif;font-size:22px;color:#ffffff;">${esc(APP_NAME_AFTER_LOGO)}</td>
 </tr></table>
 </td></tr>
 <tr><td style="padding:28px 28px 8px;font-size:16px;line-height:1.55;">${body}</td></tr>
