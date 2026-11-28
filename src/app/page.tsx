@@ -54,8 +54,8 @@ const FEATURES = [
   { term: "Stock", text: "every bag in and out" },
   { term: "Sales", text: "who paid, who owes" },
   { term: "Expenses", text: "where the money goes" },
-  { term: "Fields", text: "planting to harvest" },
   { term: "Animals", text: "eggs, deaths, vaccines" },
+  { term: "Fields", text: "planting to harvest" },
   { term: "Salaries", text: "tick paid each month" },
   { term: "Team", text: "who did what" },
   { term: "Photos", text: "receipts and sick animals" },
@@ -212,8 +212,9 @@ export default async function Landing() {
           <div className="order-last lg:order-first">
             <h2 className="text-[38px] leading-[1.08] text-forest sm:text-[48px]">One app for the whole farm.</h2>
             <ul className="mt-10 grid gap-x-12 gap-y-4 text-[18px] sm:grid-cols-2">
-              {FEATURES.map((f) => (
-                <li key={f.term} className="flex gap-3 border-b border-line pb-4">
+              {FEATURES.map((f, i) => (
+                // Phones show the first four; larger screens show all eight.
+                <li key={f.term} className={`gap-3 border-b border-line pb-4 ${i < 4 ? "flex" : "hidden sm:flex"}`}>
                   <span aria-hidden="true" className="mt-[0.6em] size-1.5 shrink-0 rounded-full bg-leaf" />
                   <span>
                     <b className="font-semibold text-forest">{f.term}</b>
@@ -269,11 +270,15 @@ export default async function Landing() {
                 </li>
               ))}
             </ol>
-            <Link href="/demo" className={`${BTN} mt-10 bg-forest text-white hover:bg-forest-2`}>
+            <Link href="/demo" className={`${BTN} mt-10 bg-forest text-white hover:bg-forest-2 max-lg:h-16 max-lg:gap-3 max-lg:py-1.5 max-lg:pr-7 max-lg:pl-1.5`}>
+              {/* On phones a small round photo sits in the button instead of the big picture. */}
+              <span className="relative size-[52px] shrink-0 overflow-hidden rounded-full ring-2 ring-white/40 lg:hidden">
+                <Image src={tomatoHarvest} alt="" aria-hidden="true" sizes="52px" className="object-cover object-[50%_30%]" fill />
+              </span>
               Book a demo
             </Link>
           </div>
-          <div className="group relative aspect-[4/3] overflow-hidden rounded-[28px]">
+          <div className="group relative hidden aspect-[4/3] overflow-hidden rounded-[28px] lg:block">
             <Image src={tomatoHarvest} alt="Farmers smiling beside baskets of tomatoes" placeholder="blur" sizes="(min-width: 1024px) 560px, 100vw" className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]" fill />
           </div>
         </div>
