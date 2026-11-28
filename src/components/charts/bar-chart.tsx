@@ -85,14 +85,29 @@ export function BarChart({ labels, series, height = 270, label, profitRow = fals
             ) : null,
           )}
           {active !== null ? <rect x={m.l + band * active} y={m.t} width={band} height={ih} fill="rgba(76,176,74,.10)" /> : null}
-          {labels.map((_, i) => {
-            const cx = m.l + band * i + band / 2;
-            return series.map((s, j) => {
-              const bh = (ih * s.values[i]) / top;
-              const x = cx + (j - (series.length - 1) / 2) * (bw + 3) - bw / 2;
-              return <rect key={`${i}-${j}`} x={x} y={m.t + ih - bh} width={bw} height={Math.max(bh, 0)} rx={3} fill={s.color} />;
-            });
-          })}
+          {/* Keyed by the data, so switching the range makes the bars grow up again, left to right. */}
+          <g key={`${labels.length}:${series.map((s) => s.values.join(",")).join("|")}`}>
+            {labels.map((_, i) => {
+              const cx = m.l + band * i + band / 2;
+              return series.map((s, j) => {
+                const bh = (ih * s.values[i]) / top;
+                const x = cx + (j - (series.length - 1) / 2) * (bw + 3) - bw / 2;
+                return (
+                  <rect
+                    key={`${i}-${j}`}
+                    className="bar-grow"
+                    style={{ animationDelay: `${Math.min(i * (900 / Math.max(labels.length, 1)), 900) + j * 40}ms` }}
+                    x={x}
+                    y={m.t + ih - bh}
+                    width={bw}
+                    height={Math.max(bh, 0)}
+                    rx={3}
+                    fill={s.color}
+                  />
+                );
+              });
+            })}
+          </g>
         </svg>
       ) : null}
       {active !== null && width ? (

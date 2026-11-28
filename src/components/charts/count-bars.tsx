@@ -37,12 +37,13 @@ export function CountBars({
           </text>
         </g>
       ))}
+      <g key={values.join(",")}>
       {values.map((v, i) => {
         const x = pad.l + i * bw + bw * 0.15;
         const isLast = i === values.length - 1;
         return (
           <g key={days[i]}>
-            <rect x={x} y={y(v)} width={bw * 0.7} height={Math.max(0, height - pad.b - y(v))} rx={2} style={{ fill: isLast ? "var(--forest)" : color }}>
+            <rect className="bar-grow" x={x} y={y(v)} width={bw * 0.7} height={Math.max(0, height - pad.b - y(v))} rx={2} style={{ fill: isLast ? "var(--forest)" : color, animationDelay: `${Math.min(i * 22, 700)}ms` }}>
               <title>{`${fmtDay(days[i])}: ${v.toLocaleString("en-NG")}`}</title>
             </rect>
             {i % every === 0 || isLast ? (
@@ -53,6 +54,7 @@ export function CountBars({
           </g>
         );
       })}
+      </g>
     </svg>
   );
 }

@@ -30,7 +30,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en-NG" className={`${figtree.variable} ${garamond.variable} h-full`}>
+    <html lang="en-NG" data-scroll-behavior="smooth" className={`${figtree.variable} ${garamond.variable} h-full`}>
       <body className="flex min-h-full flex-col">{children}</body>
     </html>
   );

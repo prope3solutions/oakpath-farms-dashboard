@@ -2,6 +2,8 @@ import { ArrowRight } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BarChart } from "@/components/charts/bar-chart";
+import { AnimatedNumber } from "@/components/manage/animated-number";
+import { RangeNav } from "@/components/manage/range-nav";
 import { Sparkline } from "@/components/charts/sparkline";
 import { PageHeader } from "@/components/page-header";
 import { requireFarm } from "@/lib/farm";
@@ -36,20 +38,10 @@ export default async function OverviewPage({ searchParams }: PageProps<"/overvie
   return (
     <main className="mx-auto w-full max-w-[1380px] px-4 pt-5 pb-14 sm:px-8 sm:pt-6">
       <PageHeader title="Farm overview" subtitle={`${farm.name} · ${period.name}`}>
-        <nav aria-label="Date range" className="inline-flex rounded-full bg-[#E4ECDA] p-[3px]">
-          {RANGE_KEYS.map((k) => (
-            <Link
-              key={k}
-              href={k === "30d" ? "/overview" : `/overview?range=${k}`}
-              aria-current={k === range ? "page" : undefined}
-              className="min-h-9 rounded-full px-3 py-1.5 text-sm font-medium text-muted-foreground aria-[current=page]:bg-white aria-[current=page]:font-bold aria-[current=page]:text-ink aria-[current=page]:shadow-[0_1px_3px_rgba(13,59,30,.18)]"
-            >
-              {RANGE_LABEL[k]}
-            </Link>
-          ))}
-        </nav>
+        <RangeNav items={RANGE_KEYS.map((k) => ({ key: k, label: RANGE_LABEL[k], href: k === "30d" ? "/overview" : `/overview?range=${k}` }))} current={range} />
       </PageHeader>
 
+      <div className="overview-body">
       {isNewFarm ? <GetStarted role={role} staffCount={d.staffCount} /> : null}
 
       <div className="grid grid-cols-1 gap-[18px] sm:grid-cols-2 lg:grid-cols-12">
@@ -107,7 +99,7 @@ export default async function OverviewPage({ searchParams }: PageProps<"/overvie
           {d.fields.length ? (
             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-4">
               {d.fields.map((f) => (
-                <div key={f.id} className="rounded-[10px] border border-l-[6px] bg-canvas px-[11px] py-[9px] leading-tight" style={{ borderLeftColor: STAGE[f.stage].color }}>
+                <div key={f.id} className="rounded-xl bg-canvas px-[11px] py-[9px] leading-tight ring-1 ring-black/[.04]">
                   <b className="block">
                     {f.name} · {f.crop ?? "Unplanted"}
                   </b>
@@ -159,6 +151,7 @@ export default async function OverviewPage({ searchParams }: PageProps<"/overvie
           )}
         </Card>
       </div>
+      </div>
     </main>
   );
 }
@@ -200,7 +193,8 @@ function Kpi({ label, value, prev, goodWhenUp, values, color, empty, note }: { l
     <div className="relative min-w-0 overflow-hidden rounded-2xl border bg-white py-4 pr-[18px] pl-[22px] lg:col-span-3">
       <span className="absolute inset-y-0 left-0 w-1.5" style={{ background: color }} aria-hidden="true" />
       <p className="font-medium text-muted-foreground">{label}</p>
-      <p className="mt-0.5 mb-1.5 text-[31px] leading-tight font-bold tracking-[-.01em] tabular">{compact(value)}</p>
+      <p className="mt-0.5 mb-1.5 text-[31px] leading-tight font-bold tracking-[-.01em] tabular"><AnimatedNumber value={value} />
+      </p>
       <p className="flex flex-wrap items-center gap-2 text-[13px]">{delta}</p>
       {values && !empty ? <Sparkline values={values} color={color} /> : null}
     </div>
@@ -229,12 +223,12 @@ function ProductMix({ products }: { products: Overview["products"] }) {
   const top = products.slice(0, 7);
   const max = Math.max(...top.map((p) => p.revenue_kobo), 1);
   return (
-    <ul className="grid gap-3">
-      {top.map((p) => (
+    <ul key={top.map((p) => `${p.product_id}:${p.revenue_kobo}`).join(",")} className="grid gap-3">
+      {top.map((p, i) => (
         <li key={p.product_id} className="grid grid-cols-[84px_1fr_auto] items-center gap-2.5 text-sm">
           <span className="truncate">{p.name}</span>
           <span className="h-[9px] overflow-hidden rounded-full bg-tint">
-            <i className="block h-full rounded-full bg-leaf" style={{ width: `${(p.revenue_kobo / max) * 100}%` }} />
+            <i className="bar-grow-x block h-full rounded-full bg-leaf" style={{ width: `${(p.revenue_kobo / max) * 100}%`, animationDelay: `${i * 70}ms` }} />
           </span>
           <span className="tabular">{compact(p.revenue_kobo)}</span>
         </li>
