@@ -1,11 +1,14 @@
-import { APP_NAME } from "@/lib/app-config";
+import Link from "next/link";
+import { PlatformMark } from "@/components/site/platform-mark";
 
 /** Frame for sign-in, sign-up, setup and invite screens. */
 export function AuthShell({ title, intro, children }: { title: string; intro?: React.ReactNode; children: React.ReactNode }) {
   return (
     <div className="flex flex-1 flex-col bg-canvas">
       <header className="bg-forest px-4 pt-10 pb-16 text-center text-white">
-        <p className="font-heading text-xl tracking-wide text-[#dcebd8]">{APP_NAME}</p>
+        <Link href="/" className="inline-flex" aria-label="Home">
+          <PlatformMark />
+        </Link>
       </header>
       <main className="-mt-10 flex flex-1 items-start justify-center px-4 pb-10">
         <div className="w-full max-w-md rounded-2xl border bg-card p-6 shadow-[0_18px_40px_-24px_rgba(13,59,30,.45)] sm:p-8">
