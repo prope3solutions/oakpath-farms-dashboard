@@ -51,3 +51,14 @@ export async function archiveGroupAction(groupId: string): Promise<Result> {
   refresh();
   redirect("/livestock");
 }
+
+/** Undo a wrong daily record: deaths go back on the count, feed back in stock. */
+export async function voidRecordAction(recordId: string): Promise<Result> {
+  await manager();
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("void_livestock_record", { p_id: recordId });
+  if (error) return { ok: false, error: "Could not undo the record." };
+  refresh();
+  revalidatePath("/inventory", "layout");
+  return { ok: true };
+}

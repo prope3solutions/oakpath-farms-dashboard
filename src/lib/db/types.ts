@@ -314,6 +314,199 @@ export type Database = {
           },
         ]
       }
+      health_doses: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          farm_id: string
+          given_on: string
+          group_id: string
+          id: string
+          item_id: string | null
+          note: string | null
+          quantity: number | null
+          step_id: string
+          stock_movement_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          farm_id: string
+          given_on: string
+          group_id: string
+          id: string
+          item_id?: string | null
+          note?: string | null
+          quantity?: number | null
+          step_id: string
+          stock_movement_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          farm_id?: string
+          given_on?: string
+          group_id?: string
+          id?: string
+          item_id?: string | null
+          note?: string | null
+          quantity?: number | null
+          step_id?: string
+          stock_movement_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "health_doses_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "health_doses_farm_id_group_id_fkey"
+            columns: ["farm_id", "group_id"]
+            isOneToOne: false
+            referencedRelation: "livestock_groups"
+            referencedColumns: ["farm_id", "id"]
+          },
+          {
+            foreignKeyName: "health_doses_farm_id_item_id_fkey"
+            columns: ["farm_id", "item_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_items"
+            referencedColumns: ["farm_id", "id"]
+          },
+          {
+            foreignKeyName: "health_doses_farm_id_step_id_fkey"
+            columns: ["farm_id", "step_id"]
+            isOneToOne: false
+            referencedRelation: "health_program_steps"
+            referencedColumns: ["farm_id", "id"]
+          },
+          {
+            foreignKeyName: "health_doses_stock_movement_id_fkey"
+            columns: ["stock_movement_id"]
+            isOneToOne: false
+            referencedRelation: "stock_movements"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      health_program_steps: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          day_from: number
+          day_to: number | null
+          deleted_at: string | null
+          farm_id: string
+          id: string
+          item_id: string | null
+          program_id: string
+          remark: string | null
+          route: string | null
+          title: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          day_from: number
+          day_to?: number | null
+          deleted_at?: string | null
+          farm_id: string
+          id?: string
+          item_id?: string | null
+          program_id: string
+          remark?: string | null
+          route?: string | null
+          title: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          day_from?: number
+          day_to?: number | null
+          deleted_at?: string | null
+          farm_id?: string
+          id?: string
+          item_id?: string | null
+          program_id?: string
+          remark?: string | null
+          route?: string | null
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "health_program_steps_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "health_program_steps_farm_id_item_id_fkey"
+            columns: ["farm_id", "item_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_items"
+            referencedColumns: ["farm_id", "id"]
+          },
+          {
+            foreignKeyName: "health_program_steps_farm_id_program_id_fkey"
+            columns: ["farm_id", "program_id"]
+            isOneToOne: false
+            referencedRelation: "health_programs"
+            referencedColumns: ["farm_id", "id"]
+          },
+        ]
+      }
+      health_programs: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          farm_id: string
+          id: string
+          name: string
+          notes: string | null
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          farm_id: string
+          id?: string
+          name: string
+          notes?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          farm_id?: string
+          id?: string
+          name?: string
+          notes?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "health_programs_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "health_programs_farm_id_fkey"
+            columns: ["farm_id"]
+            isOneToOne: false
+            referencedRelation: "farms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       inventory_items: {
         Row: {
           created_at: string
@@ -440,6 +633,8 @@ export type Database = {
           kind: string
           name: string
           notes: string | null
+          program_id: string | null
+          started_on: string | null
           status: Database["public"]["Enums"]["livestock_status"]
         }
         Insert: {
@@ -452,6 +647,8 @@ export type Database = {
           kind: string
           name: string
           notes?: string | null
+          program_id?: string | null
+          started_on?: string | null
           status?: Database["public"]["Enums"]["livestock_status"]
         }
         Update: {
@@ -464,6 +661,8 @@ export type Database = {
           kind?: string
           name?: string
           notes?: string | null
+          program_id?: string | null
+          started_on?: string | null
           status?: Database["public"]["Enums"]["livestock_status"]
         }
         Relationships: [
@@ -479,6 +678,96 @@ export type Database = {
             columns: ["farm_id"]
             isOneToOne: false
             referencedRelation: "farms"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "livestock_groups_farm_id_program_id_fkey"
+            columns: ["farm_id", "program_id"]
+            isOneToOne: false
+            referencedRelation: "health_programs"
+            referencedColumns: ["farm_id", "id"]
+          },
+        ]
+      }
+      livestock_records: {
+        Row: {
+          avg_weight_g: number | null
+          created_at: string
+          created_by: string | null
+          deaths: number
+          deleted_at: string | null
+          eggs: number | null
+          eggs_broken: number | null
+          farm_id: string
+          feed_item_id: string | null
+          feed_quantity: number | null
+          group_id: string
+          id: string
+          note: string | null
+          recorded_on: string
+          stock_movement_id: string | null
+        }
+        Insert: {
+          avg_weight_g?: number | null
+          created_at?: string
+          created_by?: string | null
+          deaths?: number
+          deleted_at?: string | null
+          eggs?: number | null
+          eggs_broken?: number | null
+          farm_id: string
+          feed_item_id?: string | null
+          feed_quantity?: number | null
+          group_id: string
+          id: string
+          note?: string | null
+          recorded_on: string
+          stock_movement_id?: string | null
+        }
+        Update: {
+          avg_weight_g?: number | null
+          created_at?: string
+          created_by?: string | null
+          deaths?: number
+          deleted_at?: string | null
+          eggs?: number | null
+          eggs_broken?: number | null
+          farm_id?: string
+          feed_item_id?: string | null
+          feed_quantity?: number | null
+          group_id?: string
+          id?: string
+          note?: string | null
+          recorded_on?: string
+          stock_movement_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "livestock_records_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "livestock_records_farm_id_feed_item_id_fkey"
+            columns: ["farm_id", "feed_item_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_items"
+            referencedColumns: ["farm_id", "id"]
+          },
+          {
+            foreignKeyName: "livestock_records_farm_id_group_id_fkey"
+            columns: ["farm_id", "group_id"]
+            isOneToOne: false
+            referencedRelation: "livestock_groups"
+            referencedColumns: ["farm_id", "id"]
+          },
+          {
+            foreignKeyName: "livestock_records_stock_movement_id_fkey"
+            columns: ["stock_movement_id"]
+            isOneToOne: false
+            referencedRelation: "stock_movements"
             referencedColumns: ["id"]
           },
         ]
@@ -909,6 +1198,58 @@ export type Database = {
           role: Database["public"]["Enums"]["farm_role"]
         }[]
       }
+      give_dose: {
+        Args: {
+          p_group: string
+          p_id: string
+          p_item?: string
+          p_note?: string
+          p_quantity?: number
+          p_step: string
+        }
+        Returns: undefined
+      }
+      health_schedule: {
+        Args: { p_farm: string }
+        Returns: {
+          dose_id: string
+          due_from: string
+          due_to: string
+          given_by: string
+          given_on: string
+          group_id: string
+          group_name: string
+          item_id: string
+          item_name: string
+          item_unit: string
+          remark: string
+          route: string
+          status: string
+          step_id: string
+          title: string
+        }[]
+      }
+      livestock_daily: {
+        Args: { p_farm: string; p_from: string; p_to: string }
+        Returns: {
+          day: string
+          deaths: number
+          eggs: number
+        }[]
+      }
+      livestock_group_stats: {
+        Args: { p_farm: string }
+        Returns: {
+          deaths_30d: number
+          deaths_7d: number
+          eggs_7d: number
+          eggs_today: number
+          group_id: string
+          last_record_on: string
+          last_weight_g: number
+          lay_rate_7d: number
+        }[]
+      }
       livestock_summary: {
         Args: { p_farm: string }
         Returns: {
@@ -976,6 +1317,20 @@ export type Database = {
           unpaid_kobo: number
         }[]
       }
+      record_livestock_day: {
+        Args: {
+          p_avg_weight_g?: number
+          p_deaths?: number
+          p_eggs?: number
+          p_eggs_broken?: number
+          p_feed_item?: string
+          p_feed_quantity?: number
+          p_group: string
+          p_id: string
+          p_note?: string
+        }
+        Returns: undefined
+      }
       request_farm: {
         Args: {
           p_best_time: string
@@ -1038,6 +1393,8 @@ export type Database = {
           overdue_count: number
         }[]
       }
+      void_dose: { Args: { p_id: string }; Returns: undefined }
+      void_livestock_record: { Args: { p_id: string }; Returns: undefined }
     }
     Enums: {
       audit_action: "update" | "delete" | "restore" | "hard_delete"

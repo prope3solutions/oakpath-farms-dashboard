@@ -102,6 +102,37 @@ export const saleOrderSchema = z.object({
     .max(30, "Save up to 30 products at a time."),
 });
 
+const wholeOrBlank = (what: string) =>
+  z
+    .string()
+    .trim()
+    .regex(/^\d{0,7}$/, `Enter ${what} as a whole number.`)
+    .transform((v) => (v === "" ? null : Number(v)));
+const numberOrBlank = z
+  .string()
+  .trim()
+  .regex(/^(\d{1,7}(\.\d{1,3})?)?$/, "Enter a number, like 5 or 2.5.")
+  .transform((v) => (v === "" ? null : Number(v)));
+
+/** A day's record for a pen, house, pond or batch. Every number is optional. */
+export const livestockDaySchema = z
+  .object({
+    id: entryId,
+    groupId: pickId("which animals"),
+    eggs: wholeOrBlank("eggs"),
+    eggsBroken: wholeOrBlank("broken eggs"),
+    deaths: wholeOrBlank("deaths"),
+    feedItemId: z.union([z.literal(""), z.string().uuid()]),
+    feedQuantity: numberOrBlank,
+    avgWeight: numberOrBlank,
+    note,
+  })
+  .refine((v) => !v.feedItemId || (v.feedQuantity ?? 0) > 0, { message: "Enter how much feed.", path: ["feedQuantity"] })
+  .refine((v) => v.eggs !== null || v.eggsBroken !== null || v.deaths !== null || v.feedItemId || v.avgWeight !== null || v.note, {
+    message: "Enter at least one number.",
+    path: ["eggs"],
+  });
+
 export const expenseSchema = z.object({
   id: entryId,
   category: z.string().trim().min(1, "Choose what kind of spending.").max(60),
@@ -245,3 +276,38 @@ export const farmRequestSchema = z.object({
   bestTime: z.string().trim().max(80),
   message: z.string().trim().max(1000, "Keep it under 1,000 characters."),
 });
+
+// ---------------------------------------------------------------------------
+// Vaccination and medication programs
+// ---------------------------------------------------------------------------
+const dayOfAge = z.string().trim().regex(/^\d{1,4}$/, "Enter the day of age, like 9.");
+const isoDateOrBlank = z.string().trim().refine((s) => s === "" || /^\d{4}-\d{2}-\d{2}$/.test(s), "Pick a date.");
+const idOrBlank = z.union([z.literal(""), z.string().uuid()]);
+
+export const programSchema = z.object({ name: z.string().trim().min(1, "Give the program a name.").max(80) });
+
+export const programStepSchema = z
+  .object({
+    dayFrom: dayOfAge,
+    dayTo: z.string().trim().refine((s) => s === "" || /^\d{1,4}$/.test(s), "Enter a day, or leave empty."),
+    title: z.string().trim().min(1, "Say what is given, like 1st Gumboro vaccine.").max(120),
+    route: z.string().trim().max(40),
+    remark: z.string().trim().max(300),
+    itemId: idOrBlank,
+  })
+  .refine((v) => v.dayTo === "" || Number(v.dayTo) >= Number(v.dayFrom), { message: "The last day can't be before the first.", path: ["dayTo"] });
+
+export const assignProgramSchema = z
+  .object({ programId: idOrBlank, startedOn: isoDateOrBlank })
+  .refine((v) => !v.programId || v.startedOn, { message: "Pick the hatch or arrival date.", path: ["startedOn"] });
+
+export const doseSchema = z
+  .object({
+    id: entryId,
+    groupId: z.string().uuid(),
+    stepId: z.string().uuid(),
+    itemId: idOrBlank,
+    quantity: numberOrBlank,
+    note,
+  })
+  .refine((v) => !v.itemId || (v.quantity ?? 0) > 0, { message: "Enter how much was used.", path: ["quantity"] });

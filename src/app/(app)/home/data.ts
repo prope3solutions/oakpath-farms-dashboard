@@ -51,3 +51,18 @@ export async function loadExpenseCategories(farmId: string): Promise<string[]> {
   }
   return [...EXPENSE_STARTERS, ...extra.slice(0, 6)];
 }
+
+export type AnimalGroup = { id: string; name: string; kind: string; headCount: number };
+
+/** Pens, houses, ponds and batches staff can record for. */
+export async function loadAnimalGroups(farmId: string): Promise<AnimalGroup[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("livestock_groups")
+    .select("id, name, kind, head_count")
+    .eq("farm_id", farmId)
+    .is("deleted_at", null)
+    .order("name");
+  if (error) throw new Error(`Could not load animals: ${error.message}`);
+  return (data ?? []).map((g) => ({ id: g.id, name: g.name, kind: g.kind, headCount: g.head_count }));
+}

@@ -1,4 +1,4 @@
-import { ArrowDownToLine, ArrowUpFromLine, CircleCheckBig, Receipt, Wallet } from "lucide-react";
+import { ArrowDownToLine, ArrowUpFromLine, Bird, CircleCheckBig, Receipt, Syringe, Wallet } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireFarm } from "@/lib/farm";
@@ -12,6 +12,8 @@ const ACTIONS = [
   { href: "/home/stock-out", label: "Take stock out", hint: "Used or moved something", icon: ArrowUpFromLine, tone: "bg-leaf text-white" },
   { href: "/home/sale", label: "Record sale", hint: "Sold eggs, fish, crops", icon: Receipt, tone: "bg-sun text-forest" },
   { href: "/home/expense", label: "Record expense", hint: "Paid for something", icon: Wallet, tone: "bg-white text-forest border-2 border-line" },
+  { href: "/home/animals", label: "Record animals", hint: "Eggs, deaths, feed", icon: Bird, tone: "bg-white text-forest border-2 border-line" },
+  { href: "/home/health", label: "Vaccines", hint: "Doses due today", icon: Syringe, tone: "bg-white text-forest border-2 border-line" },
   { href: "/home/task", label: "Log task done", hint: "Finished a job", icon: CircleCheckBig, tone: "bg-white text-forest border-2 border-line" },
 ] as const;
 
@@ -23,6 +25,7 @@ function greeting(timezone: string) {
 export default async function WorkerHome() {
   const { farm, user, fullName } = await requireFarm();
   const today = recentToday(farm.id, user.id, farm.timezone);
+  const dosesDue = countDosesDue(farm.id);
   const firstName = fullName.split(" ")[0];
 
   return (
@@ -32,12 +35,14 @@ export default async function WorkerHome() {
       </h1>
       <p className="mt-1 text-muted-foreground">What would you like to record?</p>
 
+      <DueBanner count={await dosesDue} />
+
       <nav aria-label="Record" className="mt-5 grid grid-cols-2 gap-3">
         {ACTIONS.map(({ href, label, hint, icon: Icon, tone }, i) => (
           <Link
             key={href}
             href={href}
-            className={`flex min-h-32 flex-col justify-between rounded-2xl p-4 shadow-[0_10px_24px_-18px_rgba(13,59,30,.6)] transition-transform active:scale-[.98] ${tone} ${i === 4 ? "col-span-2 min-h-20 flex-row items-center justify-start gap-4" : ""}`}
+            className={`flex min-h-32 flex-col justify-between rounded-2xl p-4 shadow-[0_10px_24px_-18px_rgba(13,59,30,.6)] transition-transform active:scale-[.98] ${tone} ${i === ACTIONS.length - 1 ? "col-span-2 min-h-20 flex-row items-center justify-start gap-4" : ""}`}
           >
             <Icon className="size-8 shrink-0" aria-hidden="true" />
             <span>
@@ -53,6 +58,26 @@ export default async function WorkerHome() {
   );
 }
 
+/** Vaccines and medicine due or overdue today, for the banner. */
+async function countDosesDue(farmId: string): Promise<number> {
+  const supabase = await createClient();
+  const { data } = await supabase.rpc("health_schedule", { p_farm: farmId });
+  return (data ?? []).filter((r) => r.status === "overdue" || r.status === "due").length;
+}
+
+function DueBanner({ count }: { count: number }) {
+  if (!count) return null;
+  return (
+    <Link href="/home/health" className="mt-4 flex items-center gap-3 rounded-2xl border-2 border-bad/30 bg-bad-bg px-4 py-3 font-semibold text-bad">
+      <Syringe className="size-6 shrink-0" aria-hidden="true" />
+      <span className="flex-1">
+        {count} vaccine{count === 1 ? "" : "s"} or medicine due
+      </span>
+      <span aria-hidden="true">→</span>
+    </Link>
+  );
+}
+
 type Entry = { key: string; at: string; time: string; text: string };
 
 /** The signed-in person's own entries today, newest first. */
@@ -61,7 +86,7 @@ async function recentToday(farmId: string, userId: string, timezone: string): Pr
   const todayLocal = new Intl.DateTimeFormat("en-CA", { timeZone: timezone }).format(new Date());
   const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
 
-  const [moves, sales, expenses, tasks] = await Promise.all([
+  const [moves, sales, expenses, tasks, animals] = await Promise.all([
     supabase
       .from("stock_movements")
       .select("id, kind, quantity, created_at, item:inventory_items(name, unit)")
@@ -97,6 +122,15 @@ async function recentToday(farmId: string, userId: string, timezone: string): Pr
       .gte("done_at", since)
       .order("done_at", { ascending: false })
       .limit(10),
+    supabase
+      .from("livestock_records")
+      .select("id, eggs, deaths, feed_quantity, created_at, group:livestock_groups(name)")
+      .eq("farm_id", farmId)
+      .eq("created_by", userId)
+      .is("deleted_at", null)
+      .gte("created_at", since)
+      .order("created_at", { ascending: false })
+      .limit(10),
   ]);
 
   const isToday = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: timezone }).format(new Date(iso)) === todayLocal;
@@ -114,6 +148,11 @@ async function recentToday(farmId: string, userId: string, timezone: string): Pr
     })),
     ...(expenses.data ?? []).map((e) => ({ key: `e${e.id}`, at: e.created_at, text: `Expense: ${e.description}, ${naira(e.amount_kobo)}` })),
     ...(tasks.data ?? []).map((t) => ({ key: `t${t.id}`, at: t.done_at ?? "", text: `Done: ${t.title}` })),
+    ...(animals.data ?? []).map((a) => ({
+      key: `a${a.id}`,
+      at: a.created_at,
+      text: `${a.group?.name ?? "Animals"}: ${[a.eggs !== null ? `${a.eggs} eggs` : null, a.deaths ? `${a.deaths} died` : null, a.feed_quantity ? "fed" : null].filter(Boolean).join(", ") || "note"}`,
+    })),
   ];
   const time = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: timezone });
   return entries

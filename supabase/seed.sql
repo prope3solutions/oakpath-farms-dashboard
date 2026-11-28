@@ -297,6 +297,85 @@ values
    array['Fish (catfish)', 'Crops'], '2 to 5', null, null, 'phone', null,
    null, now() - interval '1 day');
 
+-- ---------------------------------------------------------------------------
+-- Daily animal records, last 30 days (Grace on poultry, Tunde on ponds).
+-- Head counts above are already the current ones, so these don't change them.
+-- ---------------------------------------------------------------------------
+insert into public.livestock_records (id, farm_id, group_id, recorded_on, eggs, eggs_broken, deaths, avg_weight_g, note, created_at, created_by)
+select gen_random_uuid(), g.farm_id, g.id, current_date - d,
+       case when g.kind = 'Layers' then (1440 + (random() * 90)::int - (d % 7) * 4) end,
+       case when g.kind = 'Layers' then (random() * 12)::int end,
+       case when g.kind = 'Layers' then (case when random() < 0.25 then 1 else 0 end)
+            when g.kind = 'Broilers' then (case when random() < 0.5 then (random() * 2)::int else 0 end)
+            when g.kind = 'Catfish' then (case when random() < 0.2 then (random() * 6)::int else 0 end)
+            else 0 end,
+       case when g.kind = 'Broilers' and d % 7 = 0 then round((2350 - d * 52 + random() * 60)::numeric, 1) end,
+       null,
+       (current_date - d) + time '07:40', 
+       case when g.kind in ('Layers', 'Broilers') then '0d000000-0000-4000-8000-000000000005'::uuid
+            else '0d000000-0000-4000-8000-000000000004'::uuid end
+from public.livestock_groups g
+cross join generate_series(0, 29) d
+where g.farm_id = 'fd000000-0000-4000-8000-000000000001' and g.kind in ('Layers', 'Broilers', 'Catfish');
+
+-- ---------------------------------------------------------------------------
+-- Vaccination program (the vet chart) for the poultry. Broiler batch 7 is
+-- 28 days old: most early doses are given, two are left overdue for the demo.
+-- ---------------------------------------------------------------------------
+insert into public.health_programs (id, farm_id, name, notes, created_by)
+values ('fd000000-0000-4000-8000-0000000000a1', 'fd000000-0000-4000-8000-000000000001', 'Poultry immunization (vet chart)',
+        'From a printed vet chart. Check every dose with your vet before relying on it.', '0d000000-0000-4000-8000-000000000001');
+
+insert into public.health_program_steps (farm_id, program_id, day_from, day_to, title, route, remark, created_by)
+select 'fd000000-0000-4000-8000-000000000001', 'fd000000-0000-4000-8000-0000000000a1', v.f, v.t, v.title, v.route, v.remark,
+       '0d000000-0000-4000-8000-000000000001'
+from (values
+  (1, null, 'Marek''s disease vaccine', 'S/C', 'Usually given at the hatchery (pullets)'),
+  (1, null, 'Newcastle disease vaccine (I/O)', 'I/O', 'Usually given at the hatchery'),
+  (1, 7, 'Antibiotics and vitamins', 'Oral', 'First week of life'),
+  (9, null, '1st Gumboro vaccine', 'Oral', 'Give multivitamins 2 days before and after'),
+  (14, null, '1st Anticoccidiosis', 'Oral', 'Consult your vet'),
+  (21, null, '1st Lasota / Bronchitis vaccine', 'Oral', null),
+  (28, null, 'E. coli vaccine', 'S/C', 'Pullets only'),
+  (31, null, 'Broilers: switch to finisher feed', null, 'Broilers only'),
+  (35, null, '2nd Gumboro vaccine', 'Oral', null),
+  (37, null, '2nd Lasota / Bronchitis vaccine', 'Oral', 'Repeat medication and consult vet'),
+  (42, null, 'Anticoccidiosis', 'Oral', 'Consult vet'),
+  (44, null, 'Infectious coryza vaccine', 'S/C', 'Consult vet'),
+  (49, null, '3rd Gumboro vaccine', 'Oral', null),
+  (51, null, 'Fowl pox vaccine', 'Wing web', null),
+  (56, 59, 'Deworming', 'Oral', null),
+  (61, null, 'Anticoccidiosis', 'Oral', 'Pullets'),
+  (63, null, 'Mycoplasma vaccine', 'S/C', null),
+  (63, 70, 'Give growers mash to pullets and cockerels', null, null),
+  (63, 70, 'Fowl typhoid vaccine', 'S/C', 'Day not clear on the chart: check with your vet'),
+  (63, 70, 'Fowl cholera vaccine', 'S/C', 'Day not clear on the chart: check with your vet'),
+  (77, null, '1st ND/K (Newcastle) vaccine', 'I/M', 'Consult vet'),
+  (84, null, 'Anticoccidiosis', 'Oral', 'Consult vet'),
+  (91, 96, '2nd ND/K (Newcastle) vaccine', 'I/M', null),
+  (98, null, 'Debeaking', null, null),
+  (112, null, 'Deworming / Lasota', 'Oral', null),
+  (126, null, 'Give layers mash', null, 'On the day of 10% total production')
+) v (f, t, title, route, remark);
+
+-- The Gumboro and Newcastle doses use the vaccine stock item.
+update public.health_program_steps s set item_id = i.id
+from public.inventory_items i
+where i.farm_id = s.farm_id and i.name = 'Poultry vaccines' and (s.title like '%Gumboro%' or s.title like '%Newcastle%' or s.title like '%Lasota%');
+
+update public.livestock_groups
+set program_id = 'fd000000-0000-4000-8000-0000000000a1', started_on = current_date - 28
+where farm_id = 'fd000000-0000-4000-8000-000000000001' and name = 'Broiler batch 7';
+
+-- Given on time by Grace, except 1st Anticoccidiosis and 1st Lasota (left overdue).
+insert into public.health_doses (id, farm_id, group_id, step_id, given_on, created_at, created_by)
+select gen_random_uuid(), g.farm_id, g.id, s.id, g.started_on + s.day_from,
+       (g.started_on + s.day_from) + time '08:30', '0d000000-0000-4000-8000-000000000005'
+from public.livestock_groups g
+join public.health_program_steps s on s.program_id = g.program_id
+where g.name = 'Broiler batch 7' and g.farm_id = 'fd000000-0000-4000-8000-000000000001'
+  and s.day_from <= 14 and s.title <> '1st Anticoccidiosis';
+
 drop table seed_people, seed_inv;
 
 end

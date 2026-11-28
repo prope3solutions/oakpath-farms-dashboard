@@ -48,7 +48,7 @@ begin
   raise exception 'FAIL: % (statement was allowed)', label;
 exception
   when insufficient_privilege or check_violation or foreign_key_violation
-       or no_data_found or raise_exception then
+       or no_data_found or raise_exception or invalid_parameter_value then
     if sqlerrm like 'FAIL:%' then raise; end if;
     raise notice 'ok - % (refused: %)', label, sqlerrm;
 end
@@ -343,6 +343,108 @@ select pg_temp.ok((select logo_url from public.farms) like '%/logos/requests/%',
 select pg_temp.ok((select role from public.memberships where user_id = '00000000-0000-0000-0000-0000000000d2') = 'owner',
   'They are its owner');
 select pg_temp.ok((select count(*) from public.farm_requests) = 0, 'The farmer cannot read the requests table');
+
+-- ---------------------------------------------------------------------------
+-- 9. Daily animal records
+-- ---------------------------------------------------------------------------
+\echo '--- Animal records'
+:as_postgres
+insert into public.livestock_groups (id, farm_id, name, kind, head_count) values
+  ('40000000-0000-0000-0000-00000000000a', 'f0000000-0000-0000-0000-00000000000a', 'Layer house 1', 'Layers', 100),
+  ('40000000-0000-0000-0000-00000000000b', 'f0000000-0000-0000-0000-00000000000b', 'Pond 1', 'Catfish', 500);
+
+:as_WA
+select public.record_livestock_day('41000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-00000000000a',
+  80, 2, 3, '10000000-0000-0000-0000-00000000000a', 4, null, 'Morning round');
+-- The same record sent again (a retry) changes nothing.
+select public.record_livestock_day('41000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-00000000000a',
+  80, 2, 3, '10000000-0000-0000-0000-00000000000a', 4, null, 'Morning round');
+select pg_temp.ok((select count(*) from public.livestock_records) = 1, 'A worker records eggs, deaths and feed (retry saves once)');
+select pg_temp.ok((select head_count from public.livestock_groups where id = '40000000-0000-0000-0000-00000000000a') = 97,
+  'Deaths lower the head count (100 - 3)');
+select pg_temp.ok(exists (select 1 from public.stock_movements where kind = 'out' and quantity = 4
+                          and note = 'Fed to Layer house 1' and created_by = app.current_user_id()),
+  'Feed given is taken out of stock');
+select pg_temp.refused($$select public.record_livestock_day('41000000-0000-0000-0000-000000000002', '40000000-0000-0000-0000-00000000000b', 5, null, 0, null, null, null, null)$$,
+  'A worker cannot record for another farm''s group');
+select pg_temp.refused($$select public.record_livestock_day('41000000-0000-0000-0000-000000000003', '40000000-0000-0000-0000-00000000000a', null, null, 500, null, null, null, null)$$,
+  'Deaths cannot exceed the head count');
+select pg_temp.refused($$insert into public.livestock_records (id, farm_id, group_id, recorded_on) values (gen_random_uuid(), 'f0000000-0000-0000-0000-00000000000a', '40000000-0000-0000-0000-00000000000a', current_date)$$,
+  'Records cannot be inserted directly');
+select pg_temp.refused($$select public.void_livestock_record('41000000-0000-0000-0000-000000000001')$$, 'Workers cannot undo records');
+select pg_temp.ok((select count(*) from public.livestock_daily('f0000000-0000-0000-0000-00000000000a', current_date - 1, current_date)) = 0,
+  'Workers get no farm totals');
+
+:as_WA2
+select pg_temp.ok((select count(*) from public.livestock_records) = 0, 'Another worker does not see that record');
+
+:as_OB
+select pg_temp.ok((select count(*) from public.livestock_records) = 0, 'Farm B cannot see farm A records');
+
+:as_MA
+select pg_temp.ok((select sum(eggs) from public.livestock_daily('f0000000-0000-0000-0000-00000000000a', current_date - 1, current_date + 1)) = 80,
+  'The manager sees eggs per day');
+select public.void_livestock_record('41000000-0000-0000-0000-000000000001');
+select pg_temp.ok((select head_count from public.livestock_groups where id = '40000000-0000-0000-0000-00000000000a') = 100,
+  'Undoing a record puts the deaths back');
+select pg_temp.ok((select deleted_at is not null from public.stock_movements where id = (select stock_movement_id from public.livestock_records where id = '41000000-0000-0000-0000-000000000001')),
+  'Undoing a record voids the feed taken out');
+
+-- ---------------------------------------------------------------------------
+-- 10. Vaccination programs
+-- ---------------------------------------------------------------------------
+\echo '--- Vaccination programs'
+:as_WA
+select pg_temp.refused($$insert into public.health_programs (farm_id, name) values ('f0000000-0000-0000-0000-00000000000a', 'Mine')$$,
+  'Workers cannot create programs');
+
+:as_MA
+insert into public.health_programs (id, farm_id, name) values ('50000000-0000-0000-0000-0000000000a1', 'f0000000-0000-0000-0000-00000000000a', 'Layers');
+insert into public.health_program_steps (id, farm_id, program_id, day_from, day_to, title, route, item_id) values
+  ('51000000-0000-0000-0000-000000000001', 'f0000000-0000-0000-0000-00000000000a', '50000000-0000-0000-0000-0000000000a1', 9, null, '1st Gumboro', 'Oral', '10000000-0000-0000-0000-00000000000a'),
+  ('51000000-0000-0000-0000-000000000002', 'f0000000-0000-0000-0000-00000000000a', '50000000-0000-0000-0000-0000000000a1', 21, 23, '1st Lasota', 'Oral', null),
+  ('51000000-0000-0000-0000-000000000003', 'f0000000-0000-0000-0000-00000000000a', '50000000-0000-0000-0000-0000000000a1', 60, null, 'Deworming', 'Oral', null);
+-- The batch arrived 22 days ago.
+update public.livestock_groups set program_id = '50000000-0000-0000-0000-0000000000a1', started_on = current_date - 22
+where id = '40000000-0000-0000-0000-00000000000a';
+select pg_temp.refused($$insert into public.health_program_steps (farm_id, program_id, day_from, title) values ('f0000000-0000-0000-0000-00000000000b', '50000000-0000-0000-0000-0000000000a1', 1, 'x')$$,
+  'A step cannot point at another farm''s program');
+
+:as_WA
+select pg_temp.ok((select status from public.health_schedule('f0000000-0000-0000-0000-00000000000a') where title = '1st Gumboro') = 'overdue',
+  'Day 9 dose, 22 days in, is overdue');
+select pg_temp.ok((select status from public.health_schedule('f0000000-0000-0000-0000-00000000000a') where title = '1st Lasota') = 'due',
+  'Day 21-23 dose is due today (day 22)');
+select pg_temp.ok((select status from public.health_schedule('f0000000-0000-0000-0000-00000000000a') where title = 'Deworming') = 'later',
+  'Day 60 dose is later');
+select public.give_dose('52000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-00000000000a', '51000000-0000-0000-0000-000000000001',
+  '10000000-0000-0000-0000-00000000000a', 2, 'Late, sorry');
+select public.give_dose('52000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-00000000000a', '51000000-0000-0000-0000-000000000001',
+  '10000000-0000-0000-0000-00000000000a', 2, 'Late, sorry');
+select pg_temp.ok((select status from public.health_schedule('f0000000-0000-0000-0000-00000000000a') where title = '1st Gumboro') = 'done',
+  'A worker marks it given (a retry saves once)');
+select pg_temp.ok((select given_by from public.health_schedule('f0000000-0000-0000-0000-00000000000a') where title = '1st Gumboro') is null,
+  'Workers do not see other people''s names in the schedule');
+select pg_temp.ok(exists (select 1 from public.stock_movements where note = '1st Gumboro for Layer house 1' and quantity = 2),
+  'The vaccine used comes out of stock');
+select pg_temp.refused($$select public.give_dose(gen_random_uuid(), '40000000-0000-0000-0000-00000000000a', '51000000-0000-0000-0000-000000000001', null, null, null)$$,
+  'The same step cannot be given twice');
+select pg_temp.refused($$select public.void_dose('52000000-0000-0000-0000-000000000001')$$, 'Workers cannot undo a dose');
+
+:as_OB
+select pg_temp.ok((select count(*) from public.health_schedule('f0000000-0000-0000-0000-00000000000a')) = 0, 'Farm B cannot see farm A''s schedule');
+select pg_temp.ok((select count(*) from public.health_programs) = 0, 'Farm B cannot see farm A''s programs');
+select pg_temp.refused($$select public.give_dose(gen_random_uuid(), '40000000-0000-0000-0000-00000000000a', '51000000-0000-0000-0000-000000000002', null, null, null)$$,
+  'Farm B cannot record a dose for farm A');
+
+:as_MA
+select pg_temp.ok((select given_by from public.health_schedule('f0000000-0000-0000-0000-00000000000a') where title = '1st Gumboro') = 'Worker A',
+  'The manager sees who gave it');
+select public.void_dose('52000000-0000-0000-0000-000000000001');
+select pg_temp.ok((select status from public.health_schedule('f0000000-0000-0000-0000-00000000000a') where title = '1st Gumboro') = 'overdue',
+  'Undo makes it overdue again');
+select pg_temp.ok((select deleted_at is not null from public.stock_movements where note = '1st Gumboro for Layer house 1'),
+  'Undo puts the vaccine back in stock');
 
 \echo ''
 \echo 'All RLS checks passed.'

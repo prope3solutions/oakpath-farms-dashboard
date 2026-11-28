@@ -6,7 +6,9 @@ import { isManager, requireFarm } from "@/lib/farm";
 import { createClient } from "@/lib/supabase/server";
 import {
   adHocTaskSchema,
+  doseSchema,
   expenseSchema,
+  livestockDaySchema,
   newItemSchema,
   newProductSchema,
   saleOrderSchema,
@@ -220,4 +222,67 @@ export async function createProduct(input: unknown): Promise<CreateResult> {
   }
   revalidatePath("/home", "layout");
   return { ok: true, id: data.id };
+}
+
+// ---------------------------------------------------------------------------
+// Animals: a day's record (eggs, deaths, feed, weight)
+// ---------------------------------------------------------------------------
+export async function recordAnimalDay(input: unknown): Promise<BatchResult> {
+  await requireFarm();
+  const parsed = livestockDaySchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the highlighted fields." };
+  const r = parsed.data;
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("record_livestock_day", {
+    p_id: r.id,
+    p_group: r.groupId,
+    p_eggs: r.eggs ?? undefined,
+    p_eggs_broken: r.eggsBroken ?? undefined,
+    p_deaths: r.deaths ?? 0,
+    p_feed_item: r.feedItemId || undefined,
+    p_feed_quantity: r.feedItemId ? (r.feedQuantity ?? undefined) : undefined,
+    p_avg_weight_g: r.avgWeight ?? undefined,
+    p_note: r.note || undefined,
+  });
+  if (error) {
+    // Messages raised by the database for the person (e.g. too many deaths) are already plain.
+    if (error.code === "22023") return { ok: false, error: error.message };
+    const f = failed(error, "record animals");
+    return { ok: false, error: f.ok ? "" : f.error };
+  }
+  refreshOverview();
+  revalidatePath("/livestock", "layout");
+  const lines = [
+    r.eggs !== null ? `${r.eggs.toLocaleString("en-NG")} eggs collected${r.eggsBroken ? `, ${r.eggsBroken} broken` : ""}` : null,
+    r.deaths ? `${r.deaths} died` : null,
+    r.feedItemId && r.feedQuantity ? `Feed: ${r.feedQuantity} taken from stock` : null,
+    r.avgWeight ? `Average weight ${r.avgWeight} g` : null,
+  ].filter((x): x is string => Boolean(x));
+  return { ok: true, message: "Animal record saved", lines: lines.length ? lines : ["Note saved."] };
+}
+
+// ---------------------------------------------------------------------------
+// Vaccines and medicine: mark a scheduled dose as given
+// ---------------------------------------------------------------------------
+export async function giveDoseAction(input: unknown): Promise<SaveResult> {
+  await requireFarm();
+  const parsed = doseSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the highlighted fields." };
+  const d = parsed.data;
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("give_dose", {
+    p_id: d.id,
+    p_group: d.groupId,
+    p_step: d.stepId,
+    p_item: d.itemId || undefined,
+    p_quantity: d.itemId ? (d.quantity ?? undefined) : undefined,
+    p_note: d.note || undefined,
+  });
+  if (error) {
+    if (error.code === "22023") return { ok: false, error: error.message };
+    return failed(error, "record doses");
+  }
+  refreshOverview();
+  revalidatePath("/livestock", "layout");
+  return { ok: true, message: "Marked as given" };
 }
