@@ -366,3 +366,31 @@ export const salaryPaymentSchema = z.object({
   method: z.enum(["transfer", "cash", "other"]),
   note: z.string().trim().max(300),
 });
+
+// ---------------------------------------------------------------------------
+// Rent and lease
+// ---------------------------------------------------------------------------
+const dayField = z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a date.");
+
+export const leaseSchema = z
+  .object({
+    name: z.string().trim().min(1, "What are you renting? For example: Farm land.").max(120),
+    landlord: z.string().trim().max(120),
+    landlordPhone: z.string().trim().max(30).regex(/^[+\d\s()-]*$/, "Use numbers only, like 0803 000 0000."),
+    amount: nairaField.refine((k) => k > 0, "Enter the rent amount."),
+    frequency: z.enum(["monthly", "quarterly", "yearly"]),
+    startsOn: dayField,
+    endsOn: z.union([z.literal(""), dayField]),
+    note: z.string().trim().max(500),
+  })
+  .refine((v) => !v.endsOn || v.endsOn >= v.startsOn, { message: "The end date must be after the start date.", path: ["endsOn"] });
+
+export const leasePaymentSchema = z.object({
+  id: entryId,
+  leaseId: z.string().uuid(),
+  period: dayField,
+  amount: nairaField.refine((k) => k > 0, "Enter the amount paid."),
+  paidOn: dayField,
+  method: z.enum(["transfer", "cash", "other"]),
+  note: z.string().trim().max(300),
+});

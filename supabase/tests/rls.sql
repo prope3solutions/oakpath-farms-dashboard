@@ -549,6 +549,37 @@ select pg_temp.refused($$select public.pay_labour(gen_random_uuid(), '70000000-0
 :as_OB
 select pg_temp.ok((select count(*) from public.labour_payments) = 0, 'Farm B cannot see farm A labour payments');
 
+\echo '--- Rent and lease'
+:as_WA
+select pg_temp.refused($$insert into public.leases (farm_id, name, amount_kobo, starts_on) values ('f0000000-0000-0000-0000-00000000000a', 'Mine', 100, current_date)$$,
+  'Workers cannot add a lease');
+:as_MA
+insert into public.leases (id, farm_id, name, landlord, amount_kobo, frequency, starts_on) values
+  ('73000000-0000-0000-0000-000000000001', 'f0000000-0000-0000-0000-00000000000a', 'Farm land', 'Chief Okoro', 120000000, 'monthly', current_date - 10);
+select pg_temp.ok((select status from public.lease_status('f0000000-0000-0000-0000-00000000000a') where name = 'Farm land') = 'overdue',
+  'Rent that started 10 days ago and is unpaid is overdue');
+select pg_temp.refused($$select public.pay_lease(gen_random_uuid(), '73000000-0000-0000-0000-000000000001', current_date - 9, 1, null, 'cash', null)$$,
+  'Only the lease''s own rent dates can be paid');
+select public.pay_lease('74000000-0000-0000-0000-000000000001', '73000000-0000-0000-0000-000000000001', current_date - 10, 120000000, current_date - 8, 'transfer', null);
+select public.pay_lease('74000000-0000-0000-0000-000000000001', '73000000-0000-0000-0000-000000000001', current_date - 10, 120000000, current_date - 8, 'transfer', null);
+select pg_temp.ok((select count(*) from public.lease_payments where lease_id = '73000000-0000-0000-0000-000000000001' and deleted_at is null) = 1,
+  'Paying rent works (a retry pays once)');
+select pg_temp.ok((select status from public.lease_status('f0000000-0000-0000-0000-00000000000a') where name = 'Farm land') = 'upcoming',
+  'After paying, the next month is not due yet');
+select pg_temp.ok((select spent_on from public.expenses where category = 'Rent' and amount_kobo = 120000000 and deleted_at is null) = current_date - 8,
+  'Paying rent records a Rent expense on the day it was paid (backdating works)');
+select pg_temp.refused($$select public.pay_lease(gen_random_uuid(), '73000000-0000-0000-0000-000000000001', current_date - 10, 1, null, 'cash', null)$$,
+  'The same rent period cannot be paid twice');
+select public.void_lease_payment('74000000-0000-0000-0000-000000000001');
+select pg_temp.ok((select status from public.lease_status('f0000000-0000-0000-0000-00000000000a') where name = 'Farm land') = 'overdue'
+  and (select count(*) from public.expenses where category = 'Rent' and deleted_at is null) = 0,
+  'Undo makes it overdue again and removes the Rent expense');
+:as_WA
+select pg_temp.ok((select count(*) from public.leases) = 0, 'Workers cannot see leases');
+select pg_temp.ok((select count(*) from public.lease_status('f0000000-0000-0000-0000-00000000000a')) = 0, 'Workers get no lease list');
+:as_OB
+select pg_temp.ok((select count(*) from public.leases) = 0, 'Farm B cannot see farm A leases');
+
 \echo '--- Reminders'
 :as_anon
 select pg_temp.ok((select count(*) from public.due_reminders('wrong-key-wrong-key-wrong-key')) = 0, 'A wrong key gets nothing');

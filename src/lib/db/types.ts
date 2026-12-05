@@ -737,6 +737,139 @@ export type Database = {
           },
         ]
       }
+      lease_payments: {
+        Row: {
+          amount_kobo: number
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          expense_id: string | null
+          farm_id: string
+          id: string
+          lease_id: string
+          method: string
+          note: string | null
+          paid_on: string
+          period_start: string
+        }
+        Insert: {
+          amount_kobo: number
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          expense_id?: string | null
+          farm_id: string
+          id: string
+          lease_id: string
+          method?: string
+          note?: string | null
+          paid_on: string
+          period_start: string
+        }
+        Update: {
+          amount_kobo?: number
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          expense_id?: string | null
+          farm_id?: string
+          id?: string
+          lease_id?: string
+          method?: string
+          note?: string | null
+          paid_on?: string
+          period_start?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lease_payments_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lease_payments_expense_id_fkey"
+            columns: ["expense_id"]
+            isOneToOne: false
+            referencedRelation: "expenses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lease_payments_farm_id_lease_id_fkey"
+            columns: ["farm_id", "lease_id"]
+            isOneToOne: false
+            referencedRelation: "leases"
+            referencedColumns: ["farm_id", "id"]
+          },
+        ]
+      }
+      leases: {
+        Row: {
+          active: boolean
+          amount_kobo: number
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          ends_on: string | null
+          farm_id: string
+          frequency: string
+          id: string
+          landlord: string | null
+          landlord_phone: string | null
+          name: string
+          note: string | null
+          starts_on: string
+        }
+        Insert: {
+          active?: boolean
+          amount_kobo: number
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          ends_on?: string | null
+          farm_id: string
+          frequency?: string
+          id?: string
+          landlord?: string | null
+          landlord_phone?: string | null
+          name: string
+          note?: string | null
+          starts_on: string
+        }
+        Update: {
+          active?: boolean
+          amount_kobo?: number
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          ends_on?: string | null
+          farm_id?: string
+          frequency?: string
+          id?: string
+          landlord?: string | null
+          landlord_phone?: string | null
+          name?: string
+          note?: string | null
+          starts_on?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "leases_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "leases_farm_id_fkey"
+            columns: ["farm_id"]
+            isOneToOne: false
+            referencedRelation: "farms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       livestock_groups: {
         Row: {
           created_at: string
@@ -1507,6 +1640,24 @@ export type Database = {
           title: string
         }[]
       }
+      lease_status: {
+        Args: { p_farm: string }
+        Returns: {
+          amount_kobo: number
+          ends_on: string
+          frequency: string
+          landlord: string
+          landlord_phone: string
+          last_paid_on: string
+          lease_id: string
+          name: string
+          next_due: string
+          note: string
+          paid_kobo_year: number
+          starts_on: string
+          status: string
+        }[]
+      }
       livestock_daily: {
         Args: { p_farm: string; p_from: string; p_to: string }
         Returns: {
@@ -1594,6 +1745,18 @@ export type Database = {
           p_note?: string
           p_paid_on?: string
           p_person: string
+        }
+        Returns: undefined
+      }
+      pay_lease: {
+        Args: {
+          p_amount_kobo: number
+          p_id: string
+          p_lease: string
+          p_method?: string
+          p_note?: string
+          p_paid_on?: string
+          p_period: string
         }
         Returns: undefined
       }
@@ -1738,6 +1901,7 @@ export type Database = {
       }
       void_dose: { Args: { p_id: string }; Returns: undefined }
       void_labour_payment: { Args: { p_id: string }; Returns: undefined }
+      void_lease_payment: { Args: { p_id: string }; Returns: undefined }
       void_livestock_record: { Args: { p_id: string }; Returns: undefined }
       void_salary_payment: { Args: { p_id: string }; Returns: undefined }
     }
