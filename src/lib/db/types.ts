@@ -670,6 +670,73 @@ export type Database = {
           },
         ]
       }
+      labour_payments: {
+        Row: {
+          amount_kobo: number
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          expense_id: string | null
+          farm_id: string
+          for_what: string | null
+          id: string
+          method: string
+          note: string | null
+          paid_on: string
+          person_id: string
+        }
+        Insert: {
+          amount_kobo: number
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          expense_id?: string | null
+          farm_id: string
+          for_what?: string | null
+          id: string
+          method?: string
+          note?: string | null
+          paid_on: string
+          person_id: string
+        }
+        Update: {
+          amount_kobo?: number
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          expense_id?: string | null
+          farm_id?: string
+          for_what?: string | null
+          id?: string
+          method?: string
+          note?: string | null
+          paid_on?: string
+          person_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "labour_payments_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "labour_payments_expense_id_fkey"
+            columns: ["expense_id"]
+            isOneToOne: false
+            referencedRelation: "expenses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "labour_payments_farm_id_person_id_fkey"
+            columns: ["farm_id", "person_id"]
+            isOneToOne: false
+            referencedRelation: "payroll_people"
+            referencedColumns: ["farm_id", "id"]
+          },
+        ]
+      }
       livestock_groups: {
         Row: {
           created_at: string
@@ -888,8 +955,10 @@ export type Database = {
           name: string
           note: string | null
           pay_day: number
+          pay_type: string
           started_on: string
           user_id: string | null
+          usual_kobo: number | null
         }
         Insert: {
           active?: boolean
@@ -903,8 +972,10 @@ export type Database = {
           name: string
           note?: string | null
           pay_day?: number
+          pay_type?: string
           started_on?: string
           user_id?: string | null
+          usual_kobo?: number | null
         }
         Update: {
           active?: boolean
@@ -918,8 +989,10 @@ export type Database = {
           name?: string
           note?: string | null
           pay_day?: number
+          pay_type?: string
           started_on?: string
           user_id?: string | null
+          usual_kobo?: number | null
         }
         Relationships: [
           {
@@ -1512,6 +1585,18 @@ export type Database = {
           title: string
         }[]
       }
+      pay_labour: {
+        Args: {
+          p_amount_kobo: number
+          p_for?: string
+          p_id: string
+          p_method?: string
+          p_note?: string
+          p_paid_on?: string
+          p_person: string
+        }
+        Returns: undefined
+      }
       pay_salary: {
         Args: {
           p_amount_kobo: number
@@ -1652,6 +1737,7 @@ export type Database = {
         }[]
       }
       void_dose: { Args: { p_id: string }; Returns: undefined }
+      void_labour_payment: { Args: { p_id: string }; Returns: undefined }
       void_livestock_record: { Args: { p_id: string }; Returns: undefined }
       void_salary_payment: { Args: { p_id: string }; Returns: undefined }
     }

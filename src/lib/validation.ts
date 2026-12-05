@@ -319,13 +319,42 @@ export const doseSchema = z
 // ---------------------------------------------------------------------------
 // Salaries
 // ---------------------------------------------------------------------------
-export const payrollPersonSchema = z.object({
-  name: z.string().trim().min(1, "Enter the person's name.").max(120),
-  jobTitle: z.string().trim().max(80),
-  monthly: nairaField.refine((k) => k > 0, "Enter the monthly salary."),
-  payDay: z.string().trim().regex(/^([1-9]|[12]\d|3[01])$/, "Pick a day from 1 to 31."),
-  startedOn: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick the start date."),
-  userId: z.union([z.literal(""), z.string().uuid()]),
+export const payrollPersonSchema = z
+  .object({
+    name: z.string().trim().min(1, "Enter the person's name.").max(120),
+    jobTitle: z.string().trim().max(80),
+    // monthly = fixed salary; as_you_go = paid each time they work (casual labour)
+    payType: z.enum(["monthly", "as_you_go"]),
+    monthly: z.string().trim(),
+    usual: z.string().trim(),
+    payDay: z.string().trim(),
+    startedOn: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick the start date."),
+    userId: z.union([z.literal(""), z.string().uuid()]),
+  })
+  .superRefine((v, ctx) => {
+    if (v.payType === "monthly") {
+      const k = parseKobo(v.monthly);
+      if (k === null || k <= 0) ctx.addIssue({ code: "custom", path: ["monthly"], message: "Enter the monthly salary." });
+      if (!/^([1-9]|[12]\d|3[01])$/.test(v.payDay)) ctx.addIssue({ code: "custom", path: ["payDay"], message: "Pick a day from 1 to 31." });
+    } else if (v.usual && (parseKobo(v.usual) ?? 0) <= 0) {
+      ctx.addIssue({ code: "custom", path: ["usual"], message: "Enter an amount in naira, like 5000." });
+    }
+  })
+  .transform((v) => ({
+    ...v,
+    monthly: v.payType === "monthly" ? (parseKobo(v.monthly) as number) : 0,
+    usual: v.payType === "as_you_go" && v.usual ? (parseKobo(v.usual) as number) : null,
+    payDay: v.payType === "monthly" ? v.payDay : "28",
+  }));
+
+export const labourPaymentSchema = z.object({
+  id: entryId,
+  personId: z.string().uuid(),
+  amount: nairaField.refine((k) => k > 0, "Enter the amount paid."),
+  paidOn: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick the date paid."),
+  forWhat: z.string().trim().max(120),
+  method: z.enum(["transfer", "cash", "other"]),
+  note: z.string().trim().max(300),
 });
 
 export const salaryPaymentSchema = z.object({

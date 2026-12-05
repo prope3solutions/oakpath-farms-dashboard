@@ -8,8 +8,8 @@ import { requireFarm } from "@/lib/farm";
 import { compact, naira } from "@/lib/money";
 import { todayIn } from "@/lib/periods";
 import { createClient } from "@/lib/supabase/server";
-import { setActiveAction, undoPaymentAction } from "./actions";
-import { PayButton, PersonForm } from "./forms";
+import { setActiveAction, undoLabourAction, undoPaymentAction } from "./actions";
+import { PayButton, PayLabourButton, PersonForm } from "./forms";
 
 export const metadata: Metadata = { title: "Salaries" };
 
@@ -40,9 +40,10 @@ export default async function SalariesPage({ searchParams }: PageProps<"/salarie
   const year = month.slice(0, 4);
 
   const supabase = await createClient();
-  const [{ data: rows, error }, { data: people }, { data: yearPay }, { data: members }] = await Promise.all([
+  const monthEnd = new Date(Date.UTC(Number(year), Number(month.slice(5)), 0)).toISOString().slice(0, 10);
+  const [{ data: rows, error }, { data: people }, { data: yearPay }, { data: members }, { data: labour }] = await Promise.all([
     supabase.rpc("payroll_month", { p_farm: farm.id, p_month: `${month}-01` }),
-    supabase.from("payroll_people").select("id, name, job_title, monthly_kobo, pay_day, started_on, active, user_id").eq("farm_id", farm.id).is("deleted_at", null).order("name"),
+    supabase.from("payroll_people").select("id, name, job_title, pay_type, monthly_kobo, usual_kobo, pay_day, started_on, active, user_id").eq("farm_id", farm.id).is("deleted_at", null).order("name"),
     supabase
       .from("salary_payments")
       .select("person_id, period, amount_kobo")
@@ -51,6 +52,15 @@ export default async function SalariesPage({ searchParams }: PageProps<"/salarie
       .gte("period", `${year}-01-01`)
       .lte("period", `${year}-12-01`),
     supabase.from("memberships").select("user_id, person:profiles!memberships_user_id_fkey(full_name, email)").eq("farm_id", farm.id).is("deleted_at", null),
+    supabase
+      .from("labour_payments")
+      .select("id, person_id, amount_kobo, paid_on, for_what, method")
+      .eq("farm_id", farm.id)
+      .is("deleted_at", null)
+      .gte("paid_on", `${month}-01`)
+      .lte("paid_on", monthEnd)
+      .order("paid_on", { ascending: false })
+      .order("created_at", { ascending: false }),
   ]);
   if (error) throw new Error(error.message);
   const list = rows ?? [];
@@ -61,10 +71,20 @@ export default async function SalariesPage({ searchParams }: PageProps<"/salarie
   const paidIn = new Map<string, number>();
   for (const p of yearPay ?? []) paidIn.set(`${p.person_id}:${p.period.slice(5, 7)}`, Number(p.amount_kobo));
   const yearTotal = (yearPay ?? []).reduce((t, p) => t + Number(p.amount_kobo), 0);
+  const monthly = (people ?? []).filter((p) => p.pay_type === "monthly");
+  const casual = (people ?? []).filter((p) => p.pay_type === "as_you_go");
+  const labourRows = labour ?? [];
+  const labourTotal = labourRows.reduce((t, l) => t + Number(l.amount_kobo), 0);
+  const labourBy = new Map<string, { n: number; total: number }>();
+  for (const l of labourRows) {
+    const cur = labourBy.get(l.person_id) ?? { n: 0, total: 0 };
+    labourBy.set(l.person_id, { n: cur.n + 1, total: cur.total + Number(l.amount_kobo) });
+  }
+  const personName = new Map((people ?? []).map((p) => [p.id, p.name]));
 
   return (
     <Screen>
-      <PageHeader title="Salaries" subtitle="Who is paid what. Tick Paid each month; it also goes into Expenses under Salaries." />
+      <PageHeader title="Salaries" subtitle="Monthly salaries and pay-as-you-go labour. Everything you pay also goes into Expenses." />
 
       <nav aria-label="Month" className="mb-4 flex items-center gap-2">
         <Link href={`/salaries?month=${shiftMonth(month, -1)}`} className="grid size-11 place-items-center rounded-xl border bg-white hover:bg-canvas" aria-label="Previous month">
@@ -85,11 +105,12 @@ export default async function SalariesPage({ searchParams }: PageProps<"/salarie
         <Stat label="Still to pay" value={compact(due)} color="#FFC954" note={`${list.filter((r) => r.status !== "paid").length} people`} />
         <Stat label="Paid this month" value={compact(paid)} color="#4CB04A" note={`${list.filter((r) => r.status === "paid").length} people`} />
         <Stat label="Late" value={late} color="#D4503A" note={late ? "Past their pay day" : "Nobody waiting"} />
+        {casual.length ? <Stat label="Pay as you go" value={compact(labourTotal)} color="#B0CB38" note={`${labourRows.length} payment${labourRows.length === 1 ? "" : "s"} this month`} /> : null}
         <Stat label={`Paid in ${year}`} value={compact(yearTotal)} color="#0D3B1E" />
       </StatRow>
 
       <div className="grid grid-cols-1 items-start gap-[18px] lg:grid-cols-12">
-        <Card className="lg:col-span-12" title={monthName(month)} aside={`${list.length} on the payroll`}>
+        <Card className="lg:col-span-12" title={monthName(month)} aside={`${list.length} on monthly pay`}>
           {list.length ? (
             <ul>
               {list.map((r) => (
@@ -118,11 +139,52 @@ export default async function SalariesPage({ searchParams }: PageProps<"/salarie
               ))}
             </ul>
           ) : (
-            <Empty>{(people ?? []).length ? "Nobody was on the payroll this month." : "No one on the payroll yet. Add the first person below."}</Empty>
+            <Empty>{monthly.length ? "Nobody was on monthly pay this month." : casual.length ? "Nobody is on a monthly salary. Your pay-as-you-go workers are below." : "No one on the payroll yet. Add the first person below."}</Empty>
           )}
         </Card>
 
-        {(people ?? []).length ? (
+        {casual.length ? (
+          <Card className="lg:col-span-12" title="Pay as you go" aside={`${monthName(month)}: ${naira(labourTotal)}`}>
+            <ul>
+              {casual.filter((p) => p.active).map((p) => {
+                const got = labourBy.get(p.id);
+                return (
+                  <li key={p.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 border-b py-3 last:border-b-0">
+                    <span className="min-w-0">
+                      <b>{p.name}</b>
+                      {p.job_title ? <span className="text-muted-foreground"> · {p.job_title}</span> : null}
+                      <small className="block text-muted-foreground">{got ? `${got.n} payment${got.n === 1 ? "" : "s"} this month · ${naira(got.total)}` : "Not paid this month"}</small>
+                    </span>
+                    <span className="justify-self-end">
+                      <PayLabourButton personId={p.id} name={p.name.split(" ")[0]} usual={p.usual_kobo ? koboToInput(Number(p.usual_kobo)) : ""} today={today} />
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+            {labourRows.length ? (
+              <div className="mt-4 border-t pt-3">
+                <p className="mb-1 text-sm font-semibold text-muted-foreground">Paid in {monthName(month)}</p>
+                <ul>
+                  {labourRows.map((l) => (
+                    <li key={l.id} className="flex items-center gap-3 border-b py-2.5 last:border-b-0">
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate">{personName.get(l.person_id) ?? "Worker"}{l.for_what ? `, ${l.for_what}` : ""}</span>
+                        <span className="block text-[13px] text-muted-foreground">{fmtDay(l.paid_on)} · {l.method === "transfer" ? "Transfer" : l.method === "cash" ? "Cash" : "Other"}</span>
+                      </span>
+                      <b className="shrink-0 tabular">{naira(Number(l.amount_kobo))}</b>
+                      <ActionButton action={undoLabourAction.bind(null, l.id)} confirm="Undo this payment? It is removed from Expenses too." variant="ghost">
+                        Undo
+                      </ActionButton>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+          </Card>
+        ) : null}
+
+        {monthly.length ? (
           <Card className="min-w-0 lg:col-span-12" title={`${year} at a glance`} aside="Tick = paid that month">
             <div className="relative -mx-1 overflow-x-auto">
               <table className="w-full min-w-[720px] text-sm">
@@ -138,7 +200,7 @@ export default async function SalariesPage({ searchParams }: PageProps<"/salarie
                   </tr>
                 </thead>
                 <tbody>
-                  {(people ?? []).map((p) => {
+                  {monthly.map((p) => {
                     let total = 0;
                     return (
                       <tr key={p.id} className="border-t">
@@ -176,7 +238,7 @@ export default async function SalariesPage({ searchParams }: PageProps<"/salarie
           </Card>
         ) : null}
 
-        <Card className="lg:col-span-12" title="People on the payroll">
+        <Card className="lg:col-span-12" title="Everyone you pay">
           {(people ?? []).length ? (
             <ul className="grid gap-2">
               {(people ?? []).map((p) => (
@@ -187,7 +249,7 @@ export default async function SalariesPage({ searchParams }: PageProps<"/salarie
                         <b>{p.name}</b>
                         <span className="text-muted-foreground">
                           {" "}
-                          · {naira(Number(p.monthly_kobo))} a month · pay day {p.pay_day}
+                          {p.pay_type === "as_you_go" ? " · Pay as you go" : ` · ${naira(Number(p.monthly_kobo))} a month · pay day ${p.pay_day}`}
                         </span>
                       </span>
                       {p.active ? <Pill tone="good">Active</Pill> : <Pill tone="mute">Stopped</Pill>}
@@ -198,7 +260,9 @@ export default async function SalariesPage({ searchParams }: PageProps<"/salarie
                           id: p.id,
                           name: p.name,
                           jobTitle: p.job_title ?? "",
-                          monthly: koboToInput(Number(p.monthly_kobo)),
+                          payType: p.pay_type as "monthly" | "as_you_go",
+                          monthly: p.pay_type === "monthly" ? koboToInput(Number(p.monthly_kobo)) : "",
+                          usual: p.usual_kobo ? koboToInput(Number(p.usual_kobo)) : "",
                           payDay: String(p.pay_day),
                           startedOn: p.started_on,
                           userId: p.user_id ?? "",

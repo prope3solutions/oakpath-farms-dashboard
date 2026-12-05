@@ -522,6 +522,33 @@ select pg_temp.refused($$select public.pay_salary(gen_random_uuid(), '70000000-0
 :as_OB
 select pg_temp.ok((select count(*) from public.payroll_people) = 0, 'Farm B cannot see farm A salaries');
 
+\echo '--- Pay as you go'
+:as_MA
+insert into public.payroll_people (id, farm_id, name, pay_type, monthly_kobo, usual_kobo, started_on) values
+  ('70000000-0000-0000-0000-000000000003', 'f0000000-0000-0000-0000-00000000000a', 'Casual Sam', 'as_you_go', 0, 500000, current_date - 10);
+select pg_temp.ok((select count(*) from public.payroll_month('f0000000-0000-0000-0000-00000000000a', current_date) where name = 'Casual Sam') = 0,
+  'Pay-as-you-go people are not on the monthly payroll');
+select public.pay_labour('72000000-0000-0000-0000-000000000001', '70000000-0000-0000-0000-000000000003', 500000, current_date - 3, 'cash', '2 days weeding', null);
+select public.pay_labour('72000000-0000-0000-0000-000000000001', '70000000-0000-0000-0000-000000000003', 500000, current_date - 3, 'cash', '2 days weeding', null);
+select public.pay_labour('72000000-0000-0000-0000-000000000002', '70000000-0000-0000-0000-000000000003', 300000, current_date, 'transfer', null, null);
+select pg_temp.ok((select count(*) from public.labour_payments where person_id = '70000000-0000-0000-0000-000000000003' and deleted_at is null) = 2,
+  'A person can be paid many times (a retry pays once)');
+select pg_temp.ok((select count(*) from public.expenses where category = 'Labour' and deleted_at is null and amount_kobo in (500000, 300000)) = 2,
+  'Each payment also records a Labour expense');
+select pg_temp.ok((select spent_on from public.expenses where category = 'Labour' and amount_kobo = 500000 and deleted_at is null) = current_date - 3,
+  'A payment can be backdated');
+select pg_temp.refused($$select public.pay_labour(gen_random_uuid(), '70000000-0000-0000-0000-000000000003', 100, current_date + 2, 'cash', null, null)$$,
+  'A payment cannot be dated in the future');
+select public.void_labour_payment('72000000-0000-0000-0000-000000000002');
+select pg_temp.ok((select count(*) from public.expenses where category = 'Labour' and amount_kobo = 300000 and deleted_at is null) = 0,
+  'Undo removes the labour expense too');
+:as_WA
+select pg_temp.ok((select count(*) from public.labour_payments) = 0, 'Workers cannot see labour payments');
+select pg_temp.refused($$select public.pay_labour(gen_random_uuid(), '70000000-0000-0000-0000-000000000003', 100, null, 'cash', null, null)$$,
+  'Workers cannot pay labour');
+:as_OB
+select pg_temp.ok((select count(*) from public.labour_payments) = 0, 'Farm B cannot see farm A labour payments');
+
 \echo '--- Reminders'
 :as_anon
 select pg_temp.ok((select count(*) from public.due_reminders('wrong-key-wrong-key-wrong-key')) = 0, 'A wrong key gets nothing');
