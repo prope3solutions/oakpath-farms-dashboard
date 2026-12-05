@@ -563,6 +563,22 @@ select pg_temp.ok((select deleted_at is not null from public.health_doses where 
 select pg_temp.refused($$select public.give_medicine(gen_random_uuid(), '40000000-0000-0000-0000-00000000000a', 'Mine', null, null, null, null, null)$$,
   'Another farm cannot record medicine for this group');
 
+\echo '--- Entry dates'
+:as_WA
+insert into public.expenses (farm_id, category, description, amount_kobo, spent_on) values
+  ('f0000000-0000-0000-0000-00000000000a', 'Feed', 'Backdated 3 days', 100, current_date - 3);
+select pg_temp.ok((select count(*) from public.expenses where description = 'Backdated 3 days') = 1, 'A worker can enter an expense from 3 days ago');
+select pg_temp.refused($$insert into public.expenses (farm_id, category, description, amount_kobo, spent_on) values ('f0000000-0000-0000-0000-00000000000a', 'Feed', 'Too old', 100, current_date - 10)$$,
+  'A worker cannot go back more than 7 days');
+select pg_temp.refused($$insert into public.expenses (farm_id, category, description, amount_kobo, spent_on) values ('f0000000-0000-0000-0000-00000000000a', 'Feed', 'Tomorrow', 100, current_date + 2)$$,
+  'Nobody can enter an expense for the future');
+select pg_temp.refused($$insert into public.sales (farm_id, product_id, quantity, unit_price_kobo, amount_kobo, sold_on) values ('f0000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-00000000000a', 1, 100, 100, current_date - 20)$$,
+  'The same limit applies to sales');
+:as_MA
+insert into public.expenses (farm_id, category, description, amount_kobo, spent_on) values
+  ('f0000000-0000-0000-0000-00000000000a', 'Feed', 'Backdated 60 days', 100, current_date - 60);
+select pg_temp.ok((select count(*) from public.expenses where description = 'Backdated 60 days') = 1, 'A manager can enter an expense from months ago');
+
 \echo '--- Pay as you go'
 :as_MA
 insert into public.payroll_people (id, farm_id, name, pay_type, monthly_kobo, usual_kobo, started_on) values

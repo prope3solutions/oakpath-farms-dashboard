@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { naira, withUnit } from "@/lib/money";
 import { isManager, requireFarm } from "@/lib/farm";
+import { zonedToUtc } from "@/lib/periods";
 import { isFarmPhotoPath, type PhotoUpload, uploadPhoto } from "@/lib/storage";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -66,7 +67,7 @@ export async function recordStockMovements(input: unknown): Promise<BatchResult>
   // Each line has its own id made on the phone. On a retry, lines already
   // saved are skipped (ignoreDuplicates), so nothing is ever saved twice.
   const { error } = await supabase.from("stock_movements").upsert(
-    b.lines.map((l) => ({ id: l.id, farm_id: farm.id, item_id: l.itemId, kind: b.kind, quantity: l.quantity, note: b.note || null })),
+    b.lines.map((l) => ({ id: l.id, farm_id: farm.id, item_id: l.itemId, kind: b.kind, quantity: l.quantity, note: b.note || null, ...(b.date ? { occurred_at: zonedToUtc(b.date, "12:00", farm.timezone) } : {}) })),
     { onConflict: "id", ignoreDuplicates: true },
   );
   if (error) {
@@ -94,7 +95,7 @@ export async function recordSaleOrder(input: unknown): Promise<BatchResult> {
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the highlighted fields." };
   const o = parsed.data;
   if (new Set(o.lines.map((l) => l.productId)).size !== o.lines.length) return { ok: false, error: "Each product can only be picked once." };
-  const today = farmToday(farm.timezone);
+  const today = o.date || farmToday(farm.timezone);
 
   const supabase = await createClient();
   const { error } = await supabase.from("sales").upsert(
@@ -139,7 +140,7 @@ export async function recordExpense(input: unknown, photoPath?: string): Promise
     category: e.category,
     description: e.description,
     amount_kobo: e.amount,
-    spent_on: farmToday(farm.timezone),
+    spent_on: e.date || farmToday(farm.timezone),
     note: e.note || null,
   });
   if (error && error.code !== DUPLICATE) return failed(error, "record expenses");
@@ -178,7 +179,7 @@ export async function logAdHocTask(input: unknown): Promise<SaveResult> {
     title: parsed.data.title,
     assigned_to: user.id,
     priority: "medium",
-    done_at: new Date().toISOString(),
+    done_at: parsed.data.date ? zonedToUtc(parsed.data.date, "12:00", farm.timezone) : new Date().toISOString(),
     done_by: user.id,
   });
   if (error && error.code !== DUPLICATE) return failed(error, "log tasks");

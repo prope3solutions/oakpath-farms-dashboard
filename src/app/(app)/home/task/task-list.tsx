@@ -4,8 +4,9 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Check } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import type { z } from "zod";
+import { EntryDate } from "@/components/entry-date";
 import { FormError, FormField } from "@/components/form-field";
 import { Button } from "@/components/ui/button";
 import { EntryHeader, newEntryId, SavedPanel } from "@/components/worker/entry-ui";
@@ -83,13 +84,14 @@ export function TaskList({ tasks }: { tasks: OpenTask[] }) {
 function AdHocTask({ onSaved }: { onSaved: (r: Extract<SaveResult, { ok: true }>) => void }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string>();
-  const form = useForm<z.input<typeof adHocTaskSchema>>({ resolver: zodResolver(adHocTaskSchema), defaultValues: { id: newEntryId(), title: "" } });
+  const form = useForm<z.input<typeof adHocTaskSchema>>({ resolver: zodResolver(adHocTaskSchema), defaultValues: { id: newEntryId(), title: "", date: "" } });
+  const date = useWatch({ control: form.control, name: "date" });
   const onSubmit = form.handleSubmit(() => {
     setError(undefined);
     startTransition(async () => {
       const result = await logAdHocTask(form.getValues());
       if (result.ok) {
-        form.reset({ id: newEntryId(), title: "" });
+        form.reset({ id: newEntryId(), title: "", date: "" });
         onSaved(result);
       } else setError(result.error);
     });
@@ -98,6 +100,7 @@ function AdHocTask({ onSaved }: { onSaved: (r: Extract<SaveResult, { ok: true }>
     <form onSubmit={onSubmit} noValidate className="mt-8 grid gap-3 rounded-2xl border bg-card p-4">
       <h2 className="text-xl text-forest">Did something not on the list?</h2>
       <FormField id="title" label="What did you do?" autoComplete="off" placeholder="e.g. Fixed the pen gate" error={form.formState.errors.title?.message} {...form.register("title")} />
+      <EntryDate value={date ?? ""} onChange={(d) => form.setValue("date", d)} />
       <FormError>{error}</FormError>
       <Button type="submit" size="touch" disabled={pending}>{pending ? "Saving…" : "Save as done"}</Button>
     </form>

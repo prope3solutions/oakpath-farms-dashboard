@@ -2,10 +2,11 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState, useTransition } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import type { z } from "zod";
 import { FormError, FormField } from "@/components/form-field";
 import { PhotoPicker } from "@/components/photo-picker";
+import { EntryDate } from "@/components/entry-date";
 import { ChoiceCards, EntryHeader, newEntryId, NoteField, SaveBar, SavedPanel } from "@/components/worker/entry-ui";
 import { naira, parseNairaToKobo } from "@/lib/money";
 import { expenseSchema } from "@/lib/validation";
@@ -13,7 +14,7 @@ import { recordExpense, type SaveResult, uploadPhotoAction } from "../actions";
 
 type Values = z.input<typeof expenseSchema>;
 const OTHER = "__other__";
-const blank = (): Values => ({ id: newEntryId(), category: "", description: "", amount: "", note: "" });
+const blank = (): Values => ({ id: newEntryId(), category: "", description: "", amount: "", note: "", date: "" });
 
 /**
  * Categories are free text in the database; these are just quick picks.
@@ -29,6 +30,7 @@ export function ExpenseForm({ categories, onClose }: { categories: string[]; onC
   const [photoKey, setPhotoKey] = useState(0);
   const form = useForm<Values, unknown, z.output<typeof expenseSchema>>({ resolver: zodResolver(expenseSchema), defaultValues: blank() });
 
+  const date = useWatch({ control: form.control, name: "date" });
   const onSubmit = form.handleSubmit(() => {
     setError(undefined);
     startTransition(async () => {
@@ -77,6 +79,7 @@ export function ExpenseForm({ categories, onClose }: { categories: string[]; onC
         <FormField id="description" label="What was it for?" autoComplete="off" placeholder="e.g. Diesel for generator" error={errors.description?.message} {...form.register("description")} />
         <FormField id="amount" label="How much (₦)?" inputMode="decimal" autoComplete="off" className="h-14 text-xl font-semibold" error={errors.amount?.message} {...form.register("amount")} />
         <NoteField id="note" register={form.register("note")} />
+        <EntryDate value={date ?? ""} onChange={(d) => form.setValue("date", d)} />
         <PhotoPicker key={photoKey} label="Photo of the receipt (optional)" upload={uploadPhotoAction} onChange={setPhoto} />
         <FormError>{error}</FormError>
         <SaveBar pending={pending} label="Save expense" />

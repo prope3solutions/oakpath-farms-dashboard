@@ -1,7 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { createContext, useContext, useState } from "react";
 import { addDays } from "@/lib/periods";
+
+/** The farm's "today" and how far back this person may go. Set once for the whole signed-in app. */
+const EntryRules = createContext<{ today: string; maxBack: number } | null>(null);
+export function EntryDateProvider({ today, maxBack, children }: { today: string; maxBack: number; children: React.ReactNode }) {
+  return <EntryRules.Provider value={{ today, maxBack }}>{children}</EntryRules.Provider>;
+}
 
 const label = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 
@@ -11,7 +17,10 @@ const label = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("
  * `maxBack` days ago. Used by every entry form so backdating works the same
  * everywhere. `value` is a YYYY-MM-DD string; "" means today.
  */
-export function EntryDate({ value, onChange, today, maxBack = 7, id = "entry-date" }: { value: string; onChange: (v: string) => void; today: string; maxBack?: number; id?: string }) {
+export function EntryDate({ value, onChange, today: todayProp, maxBack: maxBackProp, id = "entry-date" }: { value: string; onChange: (v: string) => void; today?: string; maxBack?: number; id?: string }) {
+  const rules = useContext(EntryRules);
+  const today = todayProp ?? rules?.today ?? new Date().toISOString().slice(0, 10);
+  const maxBack = maxBackProp ?? rules?.maxBack ?? 7;
   const [open, setOpen] = useState(false);
   const day = value || today;
   const isToday = day === today;

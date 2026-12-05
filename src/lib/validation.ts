@@ -87,6 +87,7 @@ function parseKobo(input: string): number | null {
 export const stockBatchSchema = z.object({
   kind: z.enum(["in", "out"]),
   note,
+  date: entryDay.optional(),
   lines: z
     .array(z.object({ id: entryId, itemId: pickId("an item"), quantity: quantityField }))
     .min(1, "Pick at least one item.")
@@ -98,6 +99,7 @@ export const saleOrderSchema = z.object({
   id: entryId,
   customer: z.string().trim().max(120).optional(),
   payment: z.enum(["paid", "later"]),
+  date: entryDay.optional(),
   lines: z
     .array(z.object({ id: entryId, productId: pickId("what you sold"), quantity: quantityField, unitPrice: nairaField }))
     .min(1, "Pick what you sold.")
@@ -143,11 +145,13 @@ export const expenseSchema = z.object({
   description: z.string().trim().min(1, "Say what it was for.").max(200),
   amount: nairaField.refine((k) => k > 0, "Must be more than 0."),
   note,
+  date: entryDay.optional(),
 });
 
 export const adHocTaskSchema = z.object({
   id: entryId,
   title: z.string().trim().min(1, "Say what you did.").max(200),
+  date: entryDay.optional(),
 });
 
 export const newItemSchema = z.object({

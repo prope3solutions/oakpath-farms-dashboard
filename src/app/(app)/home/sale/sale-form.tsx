@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
+import { EntryDate } from "@/components/entry-date";
 import { FormError, FormField } from "@/components/form-field";
 import { Button } from "@/components/ui/button";
 import { EntryHeader, issuesByPath, LineNumber, newEntryId, PickCard, SaveBar, SavedPanel } from "@/components/worker/entry-ui";
@@ -32,6 +33,7 @@ export function SaleForm({ products, canAddProducts, onClose }: { products: Prod
   const [lines, setLines] = useState<Map<string, Line>>(new Map());
   const [payment, setPayment] = useState<"paid" | "later">("paid");
   const [customer, setCustomer] = useState("");
+  const [date, setDate] = useState("");
   const [lastPicked, setLastPicked] = useState<string>();
   // Products added from this screen, until the page data refreshes.
   const [added, setAdded] = useState<Product[]>([]);
@@ -68,6 +70,7 @@ export function SaleForm({ products, canAddProducts, onClose }: { products: Prod
       id: orderId,
       customer,
       payment,
+      date,
       lines: [...lines.entries()].map(([productId, l]) => ({ id: l.id, productId, quantity: l.quantity, unitPrice: l.unitPrice })),
     };
     const check = saleOrderSchema.safeParse(payload);
@@ -89,6 +92,7 @@ export function SaleForm({ products, canAddProducts, onClose }: { products: Prod
     setLines(new Map());
     setPayment("paid");
     setCustomer("");
+    setDate("");
     setSaved(undefined);
   };
 
@@ -200,6 +204,7 @@ export function SaleForm({ products, canAddProducts, onClose }: { products: Prod
               value={customer}
               onChange={(e) => setCustomer(e.target.value)}
             />
+            <EntryDate value={date} onChange={setDate} />
             <FormError>{error}</FormError>
             <SaveBar pending={pending} label="Save sale" />
           </>

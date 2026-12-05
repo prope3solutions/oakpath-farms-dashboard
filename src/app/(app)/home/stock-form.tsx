@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
+import { EntryDate } from "@/components/entry-date";
 import { FormError, FormField } from "@/components/form-field";
 import { Button } from "@/components/ui/button";
 import { EntryHeader, issuesByPath, LineNumber, newEntryId, PickCard, SaveBar, SavedPanel } from "@/components/worker/entry-ui";
@@ -27,6 +28,7 @@ export function StockForm({ kind, items, canAddItems }: { kind: "in" | "out"; it
   // Picked items, in the order they were ticked: itemId -> line.
   const [lines, setLines] = useState<Map<string, Line>>(new Map());
   const [note, setNote] = useState("");
+  const [date, setDate] = useState("");
   const [lastPicked, setLastPicked] = useState<string>();
 
   const shown = useMemo(() => {
@@ -56,7 +58,7 @@ export function StockForm({ kind, items, canAddItems }: { kind: "in" | "out"; it
   const onSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setError(undefined);
-    const payload = { kind, note, lines: [...lines.entries()].map(([itemId, l]) => ({ id: l.id, itemId, quantity: l.quantity })) };
+    const payload = { kind, note, date, lines: [...lines.entries()].map(([itemId, l]) => ({ id: l.id, itemId, quantity: l.quantity })) };
     const check = stockBatchSchema.safeParse(payload);
     if (!check.success) {
       setErrors(issuesByPath(check.error.issues));
@@ -91,6 +93,7 @@ export function StockForm({ kind, items, canAddItems }: { kind: "in" | "out"; it
           onAgain={() => {
             setLines(new Map());
             setNote("");
+            setDate("");
             setFilter("");
             setSaved(undefined);
           }}
@@ -183,6 +186,7 @@ export function StockForm({ kind, items, canAddItems }: { kind: "in" | "out"; it
                 className="min-h-20 w-full rounded-lg border border-input bg-white px-3 py-2.5 text-base outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
               />
             </div>
+            <EntryDate value={date} onChange={setDate} />
             <FormError>{error}</FormError>
             <SaveBar pending={pending} label={`${kind === "in" ? "Save stock in" : "Save stock out"}${count > 1 ? ` (${count} items)` : ""}`} />
           </>
