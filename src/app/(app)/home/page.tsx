@@ -1,4 +1,4 @@
-import { ArrowDownToLine, ArrowRight, ArrowUpFromLine, Banknote, Bird, CircleCheckBig, Syringe, Wallet } from "lucide-react";
+import { ArrowDownToLine, ArrowRight, ArrowUpFromLine, Banknote, Bird, CircleCheckBig, Pill, Syringe, Wallet } from "lucide-react";
 import Image from "next/image";
 import hens from "@/assets/worker/animals.jpg";
 import market from "@/assets/worker/sold.jpg";
@@ -6,6 +6,7 @@ import nairaNote from "@/assets/worker/spent.jpg";
 import feedBuckets from "@/assets/worker/stock-out.jpg";
 import vaccine from "@/assets/worker/vaccines.jpg";
 import farmer from "@/assets/landing/pepper-farmer.jpg";
+import cattle from "@/assets/landing/farmer-tomatoes.jpg";
 import tomatoes from "@/assets/landing/tomato-harvest.jpg";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -26,6 +27,7 @@ const ACTIONS = [
   { href: "/home/expense", label: "spent", hint: "spentHint", photo: nairaNote, icon: Wallet },
   { href: "/home/animals", label: "animals", hint: "animalsHint", photo: hens, icon: Bird },
   { href: "/home/health", label: "vaccines", hint: "vaccinesHint", photo: vaccine, icon: Syringe },
+  { href: "/home/medicine", label: "medicine", hint: "medicineHint", photo: cattle, icon: Pill },
   { href: "/home/task", label: "jobDone", hint: "jobDoneHint", photo: farmer, icon: CircleCheckBig },
 ] as const;
 
@@ -51,13 +53,12 @@ export default async function WorkerHome() {
       <DueBanner count={await dosesDue} t={t} />
 
       <nav aria-label="Record" className="mt-5 grid grid-cols-2 gap-3">
-        {ACTIONS.map(({ href, label, hint, photo, icon: Icon }, i) => {
-          const wide = i === ACTIONS.length - 1;
+        {ACTIONS.map(({ href, label, hint, photo, icon: Icon }) => {
           return (
             <Link
               key={href}
               href={href}
-              className={`group relative isolate flex overflow-hidden rounded-3xl bg-forest text-white shadow-[0_18px_34px_-20px_rgba(13,59,30,.8)] ring-1 ring-black/10 transition-transform active:scale-[.97] ${wide ? "col-span-2 min-h-28 items-center" : "min-h-44 items-end"}`}
+              className={`group relative isolate flex overflow-hidden rounded-3xl bg-forest text-white shadow-[0_18px_34px_-20px_rgba(13,59,30,.8)] ring-1 ring-black/10 transition-transform active:scale-[.97] min-h-44 items-end`}
             >
               <Image
                 src={photo}
@@ -70,7 +71,7 @@ export default async function WorkerHome() {
               {/* The photo fades into the card's own colour so the words stay easy to read. */}
               <span
                 aria-hidden="true"
-                className={`absolute inset-0 -z-10 ${wide ? "bg-gradient-to-r from-forest via-forest/80 to-forest/10" : "bg-gradient-to-t from-forest via-forest/60 to-forest/0"}`}
+                className="absolute inset-0 -z-10 bg-gradient-to-t from-forest via-forest/60 to-forest/0"
               />
               <span aria-hidden="true" className="absolute top-3 right-3 grid size-10 place-items-center rounded-full bg-white/20 ring-1 ring-white/40 backdrop-blur-sm">
                 <Icon className="size-5" />

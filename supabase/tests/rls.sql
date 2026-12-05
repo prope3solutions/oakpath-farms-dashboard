@@ -544,6 +544,25 @@ select pg_temp.refused($$select public.pay_salary(gen_random_uuid(), '70000000-0
 :as_OB
 select pg_temp.ok((select count(*) from public.payroll_people) = 0, 'Farm B cannot see farm A salaries');
 
+\echo '--- Medicine and vaccines kept apart'
+:as_MA
+select pg_temp.ok((select count(*) from public.health_program_steps where kind = 'vaccine') >= 0, 'Steps carry a kind');
+select public.give_medicine('75000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-00000000000a',
+  'Oxytetracycline', 'Coughing', '10000000-0000-0000-0000-00000000000a', 2, current_date - 2, null);
+select public.give_medicine('75000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-00000000000a',
+  'Oxytetracycline', 'Coughing', '10000000-0000-0000-0000-00000000000a', 2, current_date - 2, null);
+select pg_temp.ok((select count(*) from public.health_doses where id = '75000000-0000-0000-0000-000000000001' and kind = 'medicine' and step_id is null and given_on = current_date - 2) = 1,
+  'A one-off medicine is recorded, backdated (a retry saves once)');
+select pg_temp.ok(exists (select 1 from public.stock_movements where kind = 'out' and quantity = 2 and note like 'Oxytetracycline for %'),
+  'Medicine from stock is taken out of stock');
+select pg_temp.refused($$select public.give_medicine(gen_random_uuid(), '40000000-0000-0000-0000-00000000000a', '  ', null, null, null, null, null)$$,
+  'A medicine needs a name');
+select public.void_dose('75000000-0000-0000-0000-000000000001');
+select pg_temp.ok((select deleted_at is not null from public.health_doses where id = '75000000-0000-0000-0000-000000000001'), 'A treatment can be undone');
+:as_WB
+select pg_temp.refused($$select public.give_medicine(gen_random_uuid(), '40000000-0000-0000-0000-00000000000a', 'Mine', null, null, null, null, null)$$,
+  'Another farm cannot record medicine for this group');
+
 \echo '--- Pay as you go'
 :as_MA
 insert into public.payroll_people (id, farm_id, name, pay_type, monthly_kobo, usual_kobo, started_on) values

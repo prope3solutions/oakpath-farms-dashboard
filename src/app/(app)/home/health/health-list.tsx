@@ -3,6 +3,7 @@
 import { Check } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { EntryDate } from "@/components/entry-date";
 import { FormError, FormField, SelectField } from "@/components/form-field";
 import { PhotoPicker } from "@/components/photo-picker";
 import { Button } from "@/components/ui/button";
@@ -23,7 +24,10 @@ export type Dose = {
   dueFrom: string;
   dueTo: string;
   status: "overdue" | "due" | "soon";
+  kind: "vaccine" | "medicine" | "care";
 };
+
+const KIND = { vaccine: "Vaccine", medicine: "Medicine", care: "Care" } as const;
 
 const LABEL = { overdue: "Overdue", due: "Due today", soon: "Coming up" } as const;
 const TONE = { overdue: "bg-bad-bg text-bad", due: "bg-warn-bg text-warn-ink", soon: "bg-tint text-muted-foreground" } as const;
@@ -31,7 +35,7 @@ const TONE = { overdue: "bg-bad-bg text-bad", due: "bg-warn-bg text-warn-ink", s
 const fmt = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 
 /** Doses due for every batch. Tap Given, say what was used, save. */
-export function HealthList({ doses, items, hasSchedule }: { doses: Dose[]; items: StockItem[]; hasSchedule: boolean }) {
+export function HealthList({ doses, items, hasSchedule, today, maxBack }: { doses: Dose[]; items: StockItem[]; hasSchedule: boolean; today: string; maxBack: number }) {
   const [open, setOpen] = useState<string>();
   const [given, setGiven] = useState<Set<string>>(new Set());
   const key = (d: Dose) => `${d.groupId}:${d.stepId}`;
@@ -41,7 +45,7 @@ export function HealthList({ doses, items, hasSchedule }: { doses: Dose[]; items
 
   return (
     <>
-      <EntryHeader title="Vaccines and medicine" intro="What each batch needs. Tap Given after you give it." />
+      <EntryHeader title="Vaccines and medicine" intro="What each batch needs. Tap Given after you give it. Treated a sick pen? Use Medicine on the home screen." />
       {!hasSchedule ? (
         <p className="rounded-xl border border-dashed bg-white/60 p-4 text-muted-foreground">No schedule has been set up yet. Ask the owner or manager to add one under Livestock.</p>
       ) : null}
@@ -56,7 +60,7 @@ export function HealthList({ doses, items, hasSchedule }: { doses: Dose[]; items
 
       <ul className="grid gap-3">
         {urgent.map((d) => (
-          <DoseCard key={key(d)} dose={d} items={items} open={open === key(d)} onOpen={() => setOpen(open === key(d) ? undefined : key(d))} onGiven={() => setGiven((g) => new Set(g).add(key(d)))} />
+          <DoseCard key={key(d)} dose={d} items={items} today={today} maxBack={maxBack} open={open === key(d)} onOpen={() => setOpen(open === key(d) ? undefined : key(d))} onGiven={() => setGiven((g) => new Set(g).add(key(d)))} />
         ))}
       </ul>
 
@@ -65,7 +69,7 @@ export function HealthList({ doses, items, hasSchedule }: { doses: Dose[]; items
           <h2 className="mt-8 mb-2 text-2xl text-forest">Coming up this week</h2>
           <ul className="grid gap-3">
             {soon.map((d) => (
-              <DoseCard key={key(d)} dose={d} items={items} open={open === key(d)} onOpen={() => setOpen(open === key(d) ? undefined : key(d))} onGiven={() => setGiven((g) => new Set(g).add(key(d)))} />
+              <DoseCard key={key(d)} dose={d} items={items} today={today} maxBack={maxBack} open={open === key(d)} onOpen={() => setOpen(open === key(d) ? undefined : key(d))} onGiven={() => setGiven((g) => new Set(g).add(key(d)))} />
             ))}
           </ul>
         </>
@@ -74,11 +78,11 @@ export function HealthList({ doses, items, hasSchedule }: { doses: Dose[]; items
   );
 }
 
-function DoseCard({ dose, items, open, onOpen, onGiven }: { dose: Dose; items: StockItem[]; open: boolean; onOpen: () => void; onGiven: () => void }) {
+function DoseCard({ dose, items, today, maxBack, open, onOpen, onGiven }: { dose: Dose; items: StockItem[]; today: string; maxBack: number; open: boolean; onOpen: () => void; onGiven: () => void }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [id] = useState(newEntryId);
-  const [v, setV] = useState({ itemId: dose.itemId ?? "", quantity: "", note: "" });
+  const [v, setV] = useState({ itemId: dose.itemId ?? "", quantity: "", note: "", date: "" });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string>();
   const [photo, setPhoto] = useState<string | null>(null);
@@ -104,6 +108,7 @@ function DoseCard({ dose, items, open, onOpen, onGiven }: { dose: Dose; items: S
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-lg leading-snug font-semibold">{dose.title}</p>
+          <p className="text-xs font-bold tracking-wide text-leaf uppercase">{KIND[dose.kind]}</p>
           <p className="text-muted-foreground">
             {dose.groupName}
             {dose.route ? ` · ${dose.route}` : ""}
@@ -138,6 +143,7 @@ function DoseCard({ dose, items, open, onOpen, onGiven }: { dose: Dose; items: S
             />
           ) : null}
           <FormField id={`d-note-${dose.stepId}-${dose.groupId}`} label="Note (optional)" value={v.note} onChange={(e) => setV((now) => ({ ...now, note: e.target.value }))} />
+          <EntryDate id={`d-date-${dose.stepId}-${dose.groupId}`} value={v.date} onChange={(d) => setV((now) => ({ ...now, date: d }))} today={today} maxBack={maxBack} />
           <PhotoPicker label="Photo (optional): the vaccine bottle or label" upload={uploadPhotoAction} onChange={setPhoto} />
           <FormError>{error}</FormError>
           <div className="grid grid-cols-2 gap-2">

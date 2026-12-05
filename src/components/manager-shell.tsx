@@ -1,4 +1,4 @@
-import { Banknote, ClipboardPen, Egg, KeyRound, LayoutGrid, Leaf, LogOut, Package, Receipt, Settings, Users, Wallet } from "lucide-react";
+import { Banknote, ClipboardPen, Egg, KeyRound, LayoutGrid, Leaf, LogOut, Package, Pill, Receipt, Settings, Syringe, Users, Wallet } from "lucide-react";
 import { signOutAction } from "@/app/(auth)/actions";
 import { FarmBrand } from "@/components/farm-brand";
 import { MobileMenuProvider } from "@/components/mobile-menu";
@@ -7,7 +7,7 @@ import type { FarmContext } from "@/lib/farm";
 
 const ROLE_NAME = { owner: "Owner", manager: "Manager", worker: "Staff" } as const;
 
-export type NavCounts = { fields_attention: number; low_stock: number; overdue_sales: number; open_tasks: number; salaries_due: number; rent_due: number };
+export type NavCounts = { fields_attention: number; low_stock: number; overdue_sales: number; open_tasks: number; salaries_due: number; rent_due: number; vaccines_due: number; medicine_due: number };
 
 function Nav({ ctx, counts }: { ctx: FarmContext; counts: NavCounts }) {
   return (
@@ -20,6 +20,12 @@ function Nav({ ctx, counts }: { ctx: FarmContext; counts: NavCounts }) {
       </NavLink>
       <NavLink href="/livestock">
         <Egg /> Livestock
+      </NavLink>
+      <NavLink href="/vaccines" count={counts.vaccines_due} countLabel={`${counts.vaccines_due} vaccines due`}>
+        <Syringe /> Vaccines
+      </NavLink>
+      <NavLink href="/medicine" count={counts.medicine_due} countLabel={`${counts.medicine_due} medicine doses due`}>
+        <Pill /> Medicine
       </NavLink>
       <NavLink href="/inventory" count={counts.low_stock} countLabel={`${counts.low_stock} running low`}>
         <Package /> Inventory
@@ -70,7 +76,7 @@ function Account({ ctx }: { ctx: FarmContext }) {
 
 /** Frame for owner / manager screens: sidebar on desktop, menu on phones. */
 export function ManagerShell({ ctx, counts, children }: { ctx: FarmContext; counts: NavCounts; children: React.ReactNode }) {
-  const attention = counts.fields_attention + counts.low_stock + counts.overdue_sales + counts.salaries_due + counts.rent_due;
+  const attention = counts.fields_attention + counts.low_stock + counts.overdue_sales + counts.salaries_due + counts.rent_due + counts.vaccines_due + counts.medicine_due;
   return (
     // On phones there is no top bar: the menu button sits on each page's title
     // line (see MenuTrigger) and the farm's name and logo are inside the menu.

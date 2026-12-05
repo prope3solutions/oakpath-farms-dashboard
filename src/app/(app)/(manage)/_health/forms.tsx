@@ -33,13 +33,14 @@ export function NewProgramForm() {
   );
 }
 
-const emptyStep = { dayFrom: "", dayTo: "", title: "", route: "", remark: "", itemId: "" };
+type Kind = "vaccine" | "medicine" | "care";
+const emptyStep = (kind: Kind) => ({ dayFrom: "", dayTo: "", title: "", route: "", remark: "", itemId: "", kind });
 
-export function StepForm({ programId, items }: { programId: string; items: Option[] }) {
-  const [v, setV] = useState(emptyStep);
+export function StepForm({ programId, items, kind }: { programId: string; items: Option[]; kind: "vaccine" | "medicine" }) {
+  const [v, setV] = useState(emptyStep(kind));
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const { pending, error, message, submit } = useSubmit(addStepAction.bind(null, programId), () => setV(emptyStep));
-  const set = (k: keyof typeof emptyStep) => (e: { target: { value: string } }) => setV((now) => ({ ...now, [k]: e.target.value }));
+  const { pending, error, message, submit } = useSubmit(addStepAction.bind(null, programId), () => setV(emptyStep(kind)));
+  const set = (k: keyof ReturnType<typeof emptyStep>) => (e: { target: { value: string } }) => setV((now) => ({ ...now, [k]: e.target.value }));
   return (
     <form
       onSubmit={(e) => {
@@ -59,7 +60,7 @@ export function StepForm({ programId, items }: { programId: string; items: Optio
         <FormField id={`s-from-${programId}`} label="Day of age" inputMode="numeric" placeholder="e.g. 9" value={v.dayFrom} onChange={set("dayFrom")} error={errors.dayFrom} />
         <FormField id={`s-to-${programId}`} label="Until day" inputMode="numeric" placeholder="optional" value={v.dayTo} onChange={set("dayTo")} error={errors.dayTo} />
         <div className="col-span-2 sm:col-span-1">
-          <FormField id={`s-title-${programId}`} label="What is given" placeholder="e.g. 1st Gumboro vaccine" value={v.title} onChange={set("title")} error={errors.title} />
+          <FormField id={`s-title-${programId}`} label={kind === "vaccine" ? "Which vaccine" : "What is given"} placeholder={kind === "vaccine" ? "e.g. 1st Gumboro vaccine" : "e.g. Dewormer"} value={v.title} onChange={set("title")} error={errors.title} />
         </div>
       </div>
       <div className="grid gap-3 sm:grid-cols-[140px_1fr_1fr]">
@@ -67,6 +68,18 @@ export function StepForm({ programId, items }: { programId: string; items: Optio
         <FormField id={`s-remark-${programId}`} label="Remark" placeholder="e.g. Consult your vet" value={v.remark} onChange={set("remark")} />
         <SelectField id={`s-item-${programId}`} label="Uses from stock" placeholder="Nothing from stock" options={items} value={v.itemId} onChange={set("itemId")} />
       </div>
+      {kind === "medicine" ? (
+        <SelectField
+          id={`s-kind-${programId}`}
+          label="This is"
+          options={[
+            { value: "medicine", label: "Medicine (a drug, vitamins, dewormer)" },
+            { value: "care", label: "Other care (a feed change, debeaking)" },
+          ]}
+          value={v.kind}
+          onChange={set("kind")}
+        />
+      ) : null}
       <FormError>{error}</FormError>
       <FormOk>{message}</FormOk>
       <Button type="submit" size="touch" disabled={pending} className="justify-self-start">

@@ -9,6 +9,8 @@ import { assignProgramSchema, programSchema, programStepSchema } from "@/lib/val
 
 const manager = () => requireFarm({ roles: ["owner", "manager"] });
 const refresh = () => {
+  revalidatePath("/vaccines");
+  revalidatePath("/medicine");
   revalidatePath("/livestock", "layout");
   revalidatePath("/home", "layout");
   revalidatePath("/overview");
@@ -43,6 +45,7 @@ export async function applyTemplateAction(key: string): Promise<Result> {
       title: s.title,
       route: s.route ?? null,
       remark: s.remark ?? null,
+      kind: s.kind ?? "vaccine",
     })),
   );
   if (stepsError) return { ok: false, error: "The program was added but its steps were not. Try again." };
@@ -83,6 +86,7 @@ export async function addStepAction(programId: string, input: unknown): Promise<
     route: s.route || null,
     remark: s.remark || null,
     item_id: s.itemId || null,
+    kind: s.kind,
   });
   if (error) return { ok: false, error: "Could not add the step." };
   refresh();

@@ -303,6 +303,7 @@ export const programStepSchema = z
     route: z.string().trim().max(40),
     remark: z.string().trim().max(300),
     itemId: idOrBlank,
+    kind: z.enum(["vaccine", "medicine", "care"]),
   })
   .refine((v) => v.dayTo === "" || Number(v.dayTo) >= Number(v.dayFrom), { message: "The last day can't be before the first.", path: ["dayTo"] });
 
@@ -318,6 +319,7 @@ export const doseSchema = z
     itemId: idOrBlank,
     quantity: numberOrBlank,
     note,
+    date: entryDay,
   })
   .refine((v) => !v.itemId || (v.quantity ?? 0) > 0, { message: "Enter how much was used.", path: ["quantity"] });
 
@@ -399,3 +401,17 @@ export const leasePaymentSchema = z.object({
   method: z.enum(["transfer", "cash", "other"]),
   note: z.string().trim().max(300),
 });
+
+/** A one-off treatment that is not on any schedule (a sick pen). */
+export const medicineSchema = z
+  .object({
+    id: entryId,
+    groupId: pickId("which animals"),
+    title: z.string().trim().min(1, "Say which medicine.").max(120),
+    reason: z.string().trim().max(200),
+    itemId: idOrBlank,
+    quantity: numberOrBlank,
+    note,
+    date: entryDay,
+  })
+  .refine((v) => !v.itemId || (v.quantity ?? 0) > 0, { message: "Enter how much was used.", path: ["quantity"] });

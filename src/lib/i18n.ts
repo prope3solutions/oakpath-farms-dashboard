@@ -29,6 +29,8 @@ const EN = {
   animalsHint: "Eggs, deaths, feed",
   vaccines: "Vaccines",
   vaccinesHint: "Due today",
+  medicine: "Medicine",
+  medicineHint: "Treated animals",
   jobDone: "Job done",
   jobDoneHint: "Finished a job",
 
@@ -81,6 +83,8 @@ const PCM: Dict = {
   animalsHint: "Egg, wey die, feed",
   vaccines: "Vaccine",
   vaccinesHint: "Wey reach today",
+  medicine: "Medicine",
+  medicineHint: "I treat animals",
   jobDone: "Work don finish",
   jobDoneHint: "I finish one work",
 

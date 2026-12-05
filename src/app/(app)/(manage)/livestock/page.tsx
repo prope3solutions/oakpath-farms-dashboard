@@ -1,10 +1,8 @@
-import { Syringe } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CountBars } from "@/components/charts/count-bars";
 import { Card, Empty, Pill, type PillTone, Screen, Stat, StatRow } from "@/components/manage/ui";
 import { PageHeader } from "@/components/page-header";
-import { Button } from "@/components/ui/button";
 import { requireFarm } from "@/lib/farm";
 import { qty } from "@/lib/money";
 import { todayIn } from "@/lib/periods";
@@ -19,7 +17,7 @@ export default async function LivestockPage() {
   const supabase = await createClient();
   const today = todayIn(farm.timezone);
   const from = new Date(Date.parse(`${today}T00:00:00Z`) - 29 * 86400000).toISOString().slice(0, 10);
-  const [{ data: groups, error }, { data: tasks }, { data: people }, { data: daily }, { data: stats }, { data: schedule }] = await Promise.all([
+  const [{ data: groups, error }, { data: tasks }, { data: people }, { data: daily }, { data: stats }] = await Promise.all([
     supabase.from("livestock_groups").select("id, name, kind, head_count, status, notes, feed_stage").eq("farm_id", farm.id).is("deleted_at", null).order("name"),
     supabase
       .from("tasks")
@@ -33,7 +31,6 @@ export default async function LivestockPage() {
     supabase.from("memberships").select("user_id, person:profiles!memberships_user_id_fkey(full_name)").eq("farm_id", farm.id),
     supabase.rpc("livestock_daily", { p_farm: farm.id, p_from: from, p_to: today }),
     supabase.rpc("livestock_group_stats", { p_farm: farm.id }),
-    supabase.rpc("health_schedule", { p_farm: farm.id }),
   ]);
   if (error) throw new Error(error.message);
   const list = groups ?? [];
@@ -56,21 +53,13 @@ export default async function LivestockPage() {
     return { text: `In ${n} day${n === 1 ? "" : "s"}`, tone: n < 5 ? "warn" : "mute" };
   };
 
-  // One "coming up" list: vaccines first (they matter most), then group tasks.
-  const vaccineTone: Record<string, PillTone> = { overdue: "bad", due: "warn", soon: "mute" };
-  const vaccineText: Record<string, string> = { overdue: "Overdue", due: "Due now", soon: "This week" };
-  const upcoming = [
-    ...(schedule ?? [])
-      .filter((r) => r.status === "overdue" || r.status === "due" || r.status === "soon")
-      .slice(0, 6)
-      .map((r) => ({ key: `v${r.group_id}${r.step_id}`, title: r.title, sub: `Vaccine · ${r.group_name}`, pill: { text: vaccineText[r.status], tone: vaccineTone[r.status] } })),
-    ...(tasks ?? []).map((t) => ({
-      key: `t${t.id}`,
-      title: t.title,
-      sub: `Task · ${t.herd?.name}${t.assigned_to ? ` · ${who.get(t.assigned_to)}` : ""}`,
-      pill: taskDue(t.due_at),
-    })),
-  ];
+  // Tasks for the animals. Vaccines and medicine have their own pages in the menu.
+  const upcoming = (tasks ?? []).map((t) => ({
+    key: `t${t.id}`,
+    title: t.title,
+    sub: `${t.herd?.name}${t.assigned_to ? ` · ${who.get(t.assigned_to)}` : ""}`,
+    pill: taskDue(t.due_at),
+  }));
 
   // The one line of plain facts under each group's name.
   const facts = (id: string, notes: string | null, feedStage: string | null) => {
@@ -87,13 +76,7 @@ export default async function LivestockPage() {
 
   return (
     <Screen>
-      <PageHeader title="Livestock" subtitle="Your pens, houses and ponds.">
-        <Button asChild size="lg" variant="outline">
-          <Link href="/livestock/health">
-            <Syringe /> Vaccination program
-          </Link>
-        </Button>
-      </PageHeader>
+      <PageHeader title="Livestock" subtitle="Your pens, houses and ponds." />
 
       <StatRow>
         <Stat label="Animals" value={qty(total)} color="#4CB04A" note={`${list.length} group${list.length === 1 ? "" : "s"}`} />
@@ -127,7 +110,7 @@ export default async function LivestockPage() {
           )}
         </Card>
 
-        <Card className="lg:col-span-4" title="Coming up" aside={<Link href="/livestock/health" className="font-semibold text-forest underline underline-offset-4">Vaccines</Link>}>
+        <Card className="lg:col-span-4" title="Tasks for your animals">
           {upcoming.length ? (
             <ul className="grid gap-3.5">
               {upcoming.map((u) => (
@@ -141,7 +124,7 @@ export default async function LivestockPage() {
               ))}
             </ul>
           ) : (
-            <Empty>Nothing coming up. Vaccines and tasks for your animals show here.</Empty>
+            <Empty>No open tasks. Jobs you set for a pen or pond show here.</Empty>
           )}
         </Card>
 

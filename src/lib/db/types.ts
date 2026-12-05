@@ -372,10 +372,13 @@ export type Database = {
           group_id: string
           id: string
           item_id: string | null
+          kind: string
           note: string | null
           quantity: number | null
-          step_id: string
+          reason: string | null
+          step_id: string | null
           stock_movement_id: string | null
+          title: string | null
         }
         Insert: {
           created_at?: string
@@ -386,10 +389,13 @@ export type Database = {
           group_id: string
           id: string
           item_id?: string | null
+          kind?: string
           note?: string | null
           quantity?: number | null
-          step_id: string
+          reason?: string | null
+          step_id?: string | null
           stock_movement_id?: string | null
+          title?: string | null
         }
         Update: {
           created_at?: string
@@ -400,10 +406,13 @@ export type Database = {
           group_id?: string
           id?: string
           item_id?: string | null
+          kind?: string
           note?: string | null
           quantity?: number | null
-          step_id?: string
+          reason?: string | null
+          step_id?: string | null
           stock_movement_id?: string | null
+          title?: string | null
         }
         Relationships: [
           {
@@ -453,6 +462,7 @@ export type Database = {
           farm_id: string
           id: string
           item_id: string | null
+          kind: string
           program_id: string
           remark: string | null
           route: string | null
@@ -467,6 +477,7 @@ export type Database = {
           farm_id: string
           id?: string
           item_id?: string | null
+          kind?: string
           program_id: string
           remark?: string | null
           route?: string | null
@@ -481,6 +492,7 @@ export type Database = {
           farm_id?: string
           id?: string
           item_id?: string | null
+          kind?: string
           program_id?: string
           remark?: string | null
           route?: string | null
@@ -1617,12 +1629,26 @@ export type Database = {
       }
       give_dose: {
         Args: {
+          p_date?: string
           p_group: string
           p_id: string
           p_item?: string
           p_note?: string
           p_quantity?: number
           p_step: string
+        }
+        Returns: undefined
+      }
+      give_medicine: {
+        Args: {
+          p_date?: string
+          p_group: string
+          p_id: string
+          p_item?: string
+          p_note?: string
+          p_quantity?: number
+          p_reason?: string
+          p_title: string
         }
         Returns: undefined
       }
@@ -1639,6 +1665,7 @@ export type Database = {
           item_id: string
           item_name: string
           item_unit: string
+          kind: string
           remark: string
           route: string
           status: string

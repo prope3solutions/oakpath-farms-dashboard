@@ -10,6 +10,7 @@ import {
   doseSchema,
   expenseSchema,
   livestockDaySchema,
+  medicineSchema,
   newItemSchema,
   newProductSchema,
   saleOrderSchema,
@@ -283,6 +284,7 @@ export async function giveDoseAction(input: unknown, photoPath?: string): Promis
     p_item: d.itemId || undefined,
     p_quantity: d.itemId ? (d.quantity ?? undefined) : undefined,
     p_note: d.note || undefined,
+    p_date: d.date || undefined,
   });
   if (error) {
     if (error.code === "22023") return { ok: false, error: error.message };
@@ -292,6 +294,36 @@ export async function giveDoseAction(input: unknown, photoPath?: string): Promis
   refreshOverview();
   revalidatePath("/livestock", "layout");
   return { ok: true, message: "Marked as given" };
+}
+
+// ---------------------------------------------------------------------------
+// Medicine: a one-off treatment that is not on any schedule
+// ---------------------------------------------------------------------------
+export async function giveMedicineAction(input: unknown, photoPath?: string): Promise<SaveResult> {
+  const { farm } = await requireFarm();
+  const parsed = medicineSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the highlighted fields." };
+  const m = parsed.data;
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("give_medicine", {
+    p_id: m.id,
+    p_group: m.groupId,
+    p_title: m.title,
+    p_reason: m.reason || undefined,
+    p_item: m.itemId || undefined,
+    p_quantity: m.itemId ? (m.quantity ?? undefined) : undefined,
+    p_date: m.date || undefined,
+    p_note: m.note || undefined,
+  });
+  if (error) {
+    if (error.code === "22023") return { ok: false, error: error.message };
+    return failed(error, "record medicine");
+  }
+  await attachPhoto(farm.id, "health_dose", m.id, photoPath);
+  refreshOverview();
+  revalidatePath("/medicine");
+  revalidatePath("/livestock", "layout");
+  return { ok: true, message: "Medicine saved" };
 }
 
 // ---------------------------------------------------------------------------

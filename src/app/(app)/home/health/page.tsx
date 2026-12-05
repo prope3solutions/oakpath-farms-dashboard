@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { requireFarm } from "@/lib/farm";
+import { todayIn } from "@/lib/periods";
 import { createClient } from "@/lib/supabase/server";
 import { loadStockItems } from "../data";
 import { type Dose, HealthList } from "./health-list";
@@ -7,7 +8,7 @@ import { type Dose, HealthList } from "./health-list";
 export const metadata: Metadata = { title: "Vaccines and medicine" };
 
 export default async function HealthPage() {
-  const { farm } = await requireFarm();
+  const { farm, role } = await requireFarm();
   const supabase = await createClient();
   const [{ data }, items] = await Promise.all([supabase.rpc("health_schedule", { p_farm: farm.id }), loadStockItems(farm.id)]);
   const order = { overdue: 0, due: 1, soon: 2 } as Record<string, number>;
@@ -25,6 +26,7 @@ export default async function HealthPage() {
       dueFrom: r.due_from,
       dueTo: r.due_to,
       status: r.status as Dose["status"],
+      kind: r.kind as Dose["kind"],
     }));
-  return <HealthList doses={doses} items={items} hasSchedule={(data ?? []).length > 0} />;
+  return <HealthList doses={doses} items={items} hasSchedule={(data ?? []).length > 0} today={todayIn(farm.timezone)} maxBack={role === "worker" ? 7 : 400} />;
 }
