@@ -20,7 +20,7 @@ export default async function LivestockPage() {
   const today = todayIn(farm.timezone);
   const from = new Date(Date.parse(`${today}T00:00:00Z`) - 29 * 86400000).toISOString().slice(0, 10);
   const [{ data: groups, error }, { data: tasks }, { data: people }, { data: daily }, { data: stats }, { data: schedule }] = await Promise.all([
-    supabase.from("livestock_groups").select("id, name, kind, head_count, status, notes").eq("farm_id", farm.id).is("deleted_at", null).order("name"),
+    supabase.from("livestock_groups").select("id, name, kind, head_count, status, notes, feed_stage").eq("farm_id", farm.id).is("deleted_at", null).order("name"),
     supabase
       .from("tasks")
       .select("id, title, due_at, assigned_to, herd:livestock_groups!inner(name)")
@@ -73,9 +73,10 @@ export default async function LivestockPage() {
   ];
 
   // The one line of plain facts under each group's name.
-  const facts = (id: string, notes: string | null) => {
+  const facts = (id: string, notes: string | null, feedStage: string | null) => {
     const s = stat.get(id);
     const bits = [
+      feedStage ? `Feed: ${feedStage}` : null,
       s && Number(s.eggs_today) ? `${Number(s.eggs_today).toLocaleString("en-NG")} eggs today` : null,
       s?.lay_rate_7d ? `${s.lay_rate_7d}% laying` : null,
       s && Number(s.deaths_7d) ? `${s.deaths_7d} died this week` : null,
@@ -112,7 +113,7 @@ export default async function LivestockPage() {
                     <span className="text-right text-xl font-semibold tabular">{qty(g.head_count)}</span>
                     <span className="min-w-0 text-sm text-muted-foreground">
                       {g.kind}
-                      {facts(g.id, g.notes) ? ` · ${facts(g.id, g.notes)}` : ""}
+                      {facts(g.id, g.notes, g.feed_stage) ? ` · ${facts(g.id, g.notes, g.feed_stage)}` : ""}
                     </span>
                     <span className="justify-self-end">
                       <Pill tone={STATUS[g.status].tone}>{STATUS[g.status].label}</Pill>

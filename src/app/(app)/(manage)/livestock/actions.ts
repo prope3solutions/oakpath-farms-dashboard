@@ -17,7 +17,7 @@ function toRow(input: unknown) {
   const parsed = livestockSchema.safeParse(input);
   if (!parsed.success) return null;
   const g = parsed.data;
-  return { name: g.name, kind: g.kind, head_count: Number(g.headCount), status: g.status, notes: g.notes || null };
+  return { name: g.name, kind: g.kind, head_count: Number(g.headCount), status: g.status, notes: g.notes || null, feed_stage: g.feedStage || null };
 }
 
 export async function createGroupAction(input: unknown): Promise<Result> {

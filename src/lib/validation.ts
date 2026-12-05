@@ -45,6 +45,8 @@ export const inviteSchema = z.object({
 // ---------------------------------------------------------------------------
 
 const entryId = z.string().uuid();
+/** The day an entry is for (YYYY-MM-DD). Blank means today. The database checks it is not in the future or too far back. */
+const entryDay = z.union([z.literal(""), z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a date.")]);
 const pickId = (what: string) => z.string({ error: `Choose ${what}.` }).uuid(`Choose ${what}.`);
 const note = z.string().trim().max(500, "Keep the note under 500 characters.").optional();
 
@@ -124,11 +126,13 @@ export const livestockDaySchema = z
     deaths: wholeOrBlank("deaths"),
     feedItemId: z.union([z.literal(""), z.string().uuid()]),
     feedQuantity: numberOrBlank,
+    feedStage: z.string().trim().max(40),
     avgWeight: numberOrBlank,
     note,
+    date: entryDay,
   })
   .refine((v) => !v.feedItemId || (v.feedQuantity ?? 0) > 0, { message: "Enter how much feed.", path: ["feedQuantity"] })
-  .refine((v) => v.eggs !== null || v.eggsBroken !== null || v.deaths !== null || v.feedItemId || v.avgWeight !== null || v.note, {
+  .refine((v) => v.eggs !== null || v.eggsBroken !== null || v.deaths !== null || v.feedItemId || v.feedStage || v.avgWeight !== null || v.note, {
     message: "Enter at least one number.",
     path: ["eggs"],
   });
@@ -214,6 +218,7 @@ export const livestockSchema = z.object({
   headCount: z.string().trim().regex(/^\d+$/, "Enter a whole number."),
   status: z.enum(["healthy", "watch", "attention"]),
   notes: z.string().trim().max(300).optional(),
+  feedStage: z.string().trim().max(40).optional(),
 });
 
 const optionalId = z.string().refine((s) => s === "" || /^[0-9a-f-]{36}$/i.test(s)).optional();

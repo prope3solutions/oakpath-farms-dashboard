@@ -1,16 +1,17 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import type { z } from "zod";
 import { FormError, FormField, FormOk, SelectField, TextAreaField } from "@/components/form-field";
 import { useSubmit } from "@/components/manage/use-submit";
 import { Button } from "@/components/ui/button";
+import { feedStagesFor } from "@/lib/feed-stages";
 import { livestockSchema } from "@/lib/validation";
 import { createGroupAction, updateGroupAction } from "./actions";
 
 type Values = z.input<typeof livestockSchema>;
-const empty: Values = { name: "", kind: "", headCount: "", status: "healthy", notes: "" };
+const empty: Values = { name: "", kind: "", headCount: "", status: "healthy", notes: "", feedStage: "" };
 
 /** Add or edit a group. `onSaved` runs after a successful save (e.g. to close a popup). */
 export function GroupForm({ group, onSaved }: { group?: { id: string } & Values; onSaved?: () => void }) {
@@ -23,6 +24,8 @@ export function GroupForm({ group, onSaved }: { group?: { id: string } & Values;
     },
   );
   const e = form.formState.errors;
+  const [kind, name, feedStage] = useWatch({ control: form.control, name: ["kind", "name", "feedStage"] });
+  const stages = feedStagesFor(kind ?? "", name ?? "");
   return (
     <form onSubmit={form.handleSubmit(() => submit(form.getValues()))} noValidate className="grid gap-4">
       <div className="grid gap-4 sm:grid-cols-2">
@@ -40,6 +43,15 @@ export function GroupForm({ group, onSaved }: { group?: { id: string } & Values;
           {...form.register("status")}
         />
       </div>
+      {stages.length || feedStage ? (
+        <SelectField
+          id="g-feed"
+          label="Feed now"
+          placeholder="Not set"
+          options={[...stages.map((x) => ({ value: x.value, label: x.hint ? `${x.value} (${x.hint})` : x.value })), ...(feedStage && !stages.some((x) => x.value === feedStage) ? [{ value: feedStage, label: feedStage }] : [])]}
+          {...form.register("feedStage")}
+        />
+      ) : null}
       <TextAreaField id="g-notes" label="Key figure or notes (optional)" placeholder="e.g. Lay rate 82%" error={e.notes?.message} {...form.register("notes")} />
       <FormError>{error}</FormError>
       <FormOk>{message}</FormOk>

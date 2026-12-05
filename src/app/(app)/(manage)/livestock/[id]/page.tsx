@@ -46,7 +46,7 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/li
   const supabase = await createClient();
   let recordsQuery = supabase
     .from("livestock_records")
-    .select("id, recorded_on, eggs, eggs_broken, deaths, feed_quantity, avg_weight_g, note, created_at, deleted_at, feed:inventory_items(name, unit), person:profiles!livestock_records_created_by_fkey(full_name)", { count: "exact" })
+    .select("id, recorded_on, eggs, eggs_broken, deaths, feed_quantity, feed_stage, avg_weight_g, note, created_at, deleted_at, feed:inventory_items(name, unit), person:profiles!livestock_records_created_by_fkey(full_name)", { count: "exact" })
     .eq("group_id", id)
     .eq("farm_id", farm.id);
   if (range) recordsQuery = recordsQuery.gte("recorded_on", range.from).lte("recorded_on", range.to);
@@ -56,7 +56,7 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/li
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
 
   const [{ data: g }, { data: tasks }, { data: changes }, { data: records, count }, { data: chartRows }] = await Promise.all([
-    supabase.from("livestock_groups").select("id, name, kind, head_count, status, notes, deleted_at").eq("id", id).eq("farm_id", farm.id).maybeSingle(),
+    supabase.from("livestock_groups").select("id, name, kind, head_count, status, notes, feed_stage, deleted_at").eq("id", id).eq("farm_id", farm.id).maybeSingle(),
     supabase.from("tasks").select("id, title, due_at, done_at").eq("livestock_group_id", id).eq("farm_id", farm.id).is("deleted_at", null).order("created_at", { ascending: false }).limit(20),
     // Head count history comes straight from the audit log.
     supabase.from("audit_log").select("id, created_at, old_data, new_data").eq("table_name", "livestock_groups").eq("row_id", id).order("created_at", { ascending: false }).limit(20),
@@ -134,7 +134,7 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/li
                   const bits = [
                     r.eggs !== null ? `${r.eggs.toLocaleString("en-NG")} eggs${r.eggs_broken ? ` (${r.eggs_broken} broken)` : ""}` : null,
                     r.deaths ? `${r.deaths} died` : null,
-                    r.feed_quantity ? `${Number(r.feed_quantity)} ${r.feed?.unit ?? ""} ${r.feed?.name ?? "feed"}` : null,
+                    r.feed_quantity ? `${Number(r.feed_quantity)} ${r.feed?.unit ?? ""} ${r.feed?.name ?? "feed"}${r.feed_stage ? ` (${r.feed_stage})` : ""}` : r.feed_stage ? `Fed ${r.feed_stage}` : null,
                     r.avg_weight_g ? `avg ${Number(r.avg_weight_g).toLocaleString("en-NG")} g` : null,
                     r.note,
                   ].filter(Boolean);
@@ -144,6 +144,7 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/li
                         {bits.join(" · ") || "Checked, nothing to report"}
                         <small className="block text-muted-foreground">
                           {fmt(`${r.recorded_on}T12:00:00Z`)} · {r.person?.full_name || "Staff"}
+                          {new Intl.DateTimeFormat("en-CA", { timeZone: farm.timezone }).format(new Date(r.created_at)) !== r.recorded_on ? ` · typed in on ${fmt(r.created_at)}` : ""}
                         </small>
                       </span>
                       {photos.get(r.id) ? <PhotoThumb url={photos.get(r.id) as string} /> : null}
@@ -186,7 +187,7 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/li
 
         <div className="grid min-w-0 gap-[18px] lg:col-span-5">
           <Card title="Edit group">
-            <GroupForm group={{ id: g.id, name: g.name, kind: g.kind, headCount: String(g.head_count), status: g.status, notes: g.notes ?? "" }} />
+            <GroupForm group={{ id: g.id, name: g.name, kind: g.kind, headCount: String(g.head_count), status: g.status, notes: g.notes ?? "", feedStage: g.feed_stage ?? "" }} />
             <div className="mt-6 border-t pt-4">
               <ActionButton action={archiveGroupAction.bind(null, g.id)} confirm={`Remove ${g.name}? Its history is kept.`} variant="destructive" size="default">
                 Remove group

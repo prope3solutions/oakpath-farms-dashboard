@@ -876,6 +876,7 @@ export type Database = {
           created_by: string | null
           deleted_at: string | null
           farm_id: string
+          feed_stage: string | null
           head_count: number
           id: string
           kind: string
@@ -890,6 +891,7 @@ export type Database = {
           created_by?: string | null
           deleted_at?: string | null
           farm_id: string
+          feed_stage?: string | null
           head_count?: number
           id?: string
           kind: string
@@ -904,6 +906,7 @@ export type Database = {
           created_by?: string | null
           deleted_at?: string | null
           farm_id?: string
+          feed_stage?: string | null
           head_count?: number
           id?: string
           kind?: string
@@ -949,6 +952,7 @@ export type Database = {
           farm_id: string
           feed_item_id: string | null
           feed_quantity: number | null
+          feed_stage: string | null
           group_id: string
           id: string
           note: string | null
@@ -966,6 +970,7 @@ export type Database = {
           farm_id: string
           feed_item_id?: string | null
           feed_quantity?: number | null
+          feed_stage?: string | null
           group_id: string
           id: string
           note?: string | null
@@ -983,6 +988,7 @@ export type Database = {
           farm_id?: string
           feed_item_id?: string | null
           feed_quantity?: number | null
+          feed_stage?: string | null
           group_id?: string
           id?: string
           note?: string | null
@@ -1800,11 +1806,13 @@ export type Database = {
       record_livestock_day: {
         Args: {
           p_avg_weight_g?: number
+          p_date?: string
           p_deaths?: number
           p_eggs?: number
           p_eggs_broken?: number
           p_feed_item?: string
           p_feed_quantity?: number
+          p_feed_stage?: string
           p_group: string
           p_id: string
           p_note?: string

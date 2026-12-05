@@ -245,6 +245,8 @@ export async function recordAnimalDay(input: unknown, photoPath?: string): Promi
     p_feed_quantity: r.feedItemId ? (r.feedQuantity ?? undefined) : undefined,
     p_avg_weight_g: r.avgWeight ?? undefined,
     p_note: r.note || undefined,
+    p_feed_stage: r.feedStage || undefined,
+    p_date: r.date || undefined,
   });
   if (error) {
     // Messages raised by the database for the person (e.g. too many deaths) are already plain.

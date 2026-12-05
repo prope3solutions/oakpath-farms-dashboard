@@ -390,6 +390,28 @@ select pg_temp.ok((select head_count from public.livestock_groups where id = '40
 select pg_temp.ok((select deleted_at is not null from public.stock_movements where id = (select stock_movement_id from public.livestock_records where id = '41000000-0000-0000-0000-000000000001')),
   'Undoing a record voids the feed taken out');
 
+\echo '--- Feed stage and backdating'
+:as_MA
+select public.record_livestock_day('41000000-0000-0000-0000-0000000000f1', '40000000-0000-0000-0000-00000000000a',
+  null, null, 0, null, null, null, null, 'Grower', current_date - 20);
+select pg_temp.ok((select recorded_on from public.livestock_records where id = '41000000-0000-0000-0000-0000000000f1') = current_date - 20,
+  'A manager can backdate a record by weeks');
+select pg_temp.ok((select feed_stage from public.livestock_groups where id = '40000000-0000-0000-0000-00000000000a') = 'Grower',
+  'Recording a feed stage sets the group''s current feed');
+select public.record_livestock_day('41000000-0000-0000-0000-0000000000f2', '40000000-0000-0000-0000-00000000000a',
+  null, null, 0, null, null, null, null, 'Starter', current_date - 40);
+select pg_temp.ok((select feed_stage from public.livestock_groups where id = '40000000-0000-0000-0000-00000000000a') = 'Grower',
+  'An older record does not change the current feed');
+:as_WA
+select public.record_livestock_day('41000000-0000-0000-0000-0000000000f3', '40000000-0000-0000-0000-00000000000a',
+  5, null, 0, null, null, null, null, null, current_date - 3);
+select pg_temp.ok((select recorded_on from public.livestock_records where id = '41000000-0000-0000-0000-0000000000f3') = current_date - 3,
+  'A worker can backdate a few days');
+select pg_temp.refused($$select public.record_livestock_day(gen_random_uuid(), '40000000-0000-0000-0000-00000000000a', 5, null, 0, null, null, null, null, null, current_date - 10)$$,
+  'A worker cannot go back more than 7 days');
+select pg_temp.refused($$select public.record_livestock_day(gen_random_uuid(), '40000000-0000-0000-0000-00000000000a', 5, null, 0, null, null, null, null, null, current_date + 1)$$,
+  'Nobody can record for a future day');
+
 -- ---------------------------------------------------------------------------
 -- 10. Vaccination programs
 -- ---------------------------------------------------------------------------
