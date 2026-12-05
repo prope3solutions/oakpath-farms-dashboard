@@ -1366,6 +1366,14 @@ export type Database = {
           total_kobo: number
         }[]
       }
+      expenses_weekly: {
+        Args: { p_farm: string; p_weeks?: number }
+        Returns: {
+          entries: number
+          total_kobo: number
+          week_start: string
+        }[]
+      }
       farm_request_invites: {
         Args: never
         Returns: {
