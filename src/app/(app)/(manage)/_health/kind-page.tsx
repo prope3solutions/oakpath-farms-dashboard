@@ -1,4 +1,5 @@
 import { Pill as PillIcon, Plus, Syringe } from "lucide-react";
+import { Disclosure } from "@/components/ui/disclosure";
 import Link from "next/link";
 import { ActionButton } from "@/components/manage/action-button";
 import { Card, Empty, Pill, type PillTone, Screen, Stat, StatRow } from "@/components/manage/ui";
@@ -292,14 +293,9 @@ export async function HealthKindPage({ kind }: { kind: "vaccine" | "medicine" })
               ) : (
                 <Empty>{isVaccine ? "No vaccines in this program yet. Add the first one below." : "No medicine steps in this program yet. Add the first one below."}</Empty>
               )}
-              <details className="mt-4 rounded-xl border bg-canvas px-4 py-3">
-                <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 font-semibold text-forest [&::-webkit-details-marker]:hidden">
-                  <Plus className="size-5" /> {isVaccine ? "Add a vaccine" : "Add a medicine or care step"}
-                </summary>
-                <div className="mt-3">
+              <Disclosure className="mt-4 rounded-xl border bg-canvas px-4 py-3" summaryClassName="font-semibold text-forest" bodyClassName="mt-3" summary={<><Plus className="size-5" /> {isVaccine ? "Add a vaccine" : "Add a medicine or care step"}</>}>
                   <StepForm programId={p.id} items={itemOptions} kind={kind} />
-                </div>
-              </details>
+                </Disclosure>
               <div className={`mt-4 border-t pt-3 ${isVaccine ? "" : "hidden"}`}>
                 <ActionButton action={removeProgramAction.bind(null, p.id)} confirm={`Remove the program "${p.name}"? Doses already given stay on record.`} variant="destructive">
                   Remove program
@@ -310,11 +306,7 @@ export async function HealthKindPage({ kind }: { kind: "vaccine" | "medicine" })
         })}
       </div>
 
-      <details className={`mt-[18px] rounded-2xl border bg-card px-5 py-4 ${isVaccine ? "" : "hidden"}`}>
-        <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 font-semibold text-forest [&::-webkit-details-marker]:hidden">
-          <Plus className="size-5" /> Add another program
-        </summary>
-        <div className="mt-4 grid max-w-2xl gap-4">
+      <Disclosure className={`mt-[18px] rounded-2xl border bg-card px-5 py-4 ${isVaccine ? "" : "hidden"}`} summaryClassName="font-semibold text-forest" bodyClassName="mt-4 grid max-w-2xl gap-4" summary={<><Plus className="size-5" /> Add another program</>}>
           <NewProgramForm />
           {(programs ?? []).length ? (
             <div>
@@ -323,8 +315,7 @@ export async function HealthKindPage({ kind }: { kind: "vaccine" | "medicine" })
               </ActionButton>
             </div>
           ) : null}
-        </div>
-      </details>
+        </Disclosure>
     </Screen>
   );
 }

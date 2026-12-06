@@ -1,4 +1,5 @@
 import { Plus } from "lucide-react";
+import { Disclosure } from "@/components/ui/disclosure";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Chips, Empty, Pill, Screen, Stat, StatRow } from "@/components/manage/ui";
@@ -84,14 +85,9 @@ export default async function FieldsPage({ searchParams }: PageProps<"/fields">)
         <Empty>{all.length ? "No fields at this stage." : "No fields yet. Add your first field below."}</Empty>
       )}
 
-      <details className="mt-[18px] rounded-2xl border bg-card px-5 py-4" open={all.length === 0}>
-        <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 font-semibold text-forest [&::-webkit-details-marker]:hidden">
-          <Plus className="size-5" /> Add a field
-        </summary>
-        <div className="mt-4 max-w-2xl">
+      <Disclosure className="mt-[18px] rounded-2xl border bg-card px-5 py-4" defaultOpen={all.length === 0} summaryClassName="font-semibold text-forest" bodyClassName="mt-4 max-w-2xl" summary={<><Plus className="size-5" /> Add a field</>}>
           <FieldForm />
-        </div>
-      </details>
+        </Disclosure>
     </Screen>
   );
 }

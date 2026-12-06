@@ -1,4 +1,5 @@
 import { Plus } from "lucide-react";
+import { Disclosure } from "@/components/ui/disclosure";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Card, Empty, Pill, Screen, Stat, StatRow } from "@/components/manage/ui";
@@ -30,14 +31,9 @@ export default async function InventoryPage() {
         <Stat label="Out of stock" value={items.filter((i) => Number(i.on_hand) <= 0).length} color="#0D3B1E" />
       </StatRow>
 
-      <details className="group mb-[18px] rounded-2xl border bg-card px-5 py-4 open:pb-5">
-        <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 font-semibold text-forest [&::-webkit-details-marker]:hidden">
-          <Plus className="size-5" /> Add an item
-        </summary>
-        <div className="mt-4 max-w-xl">
+      <Disclosure className="mb-[18px] rounded-2xl border bg-card px-5 py-4 " summaryClassName="font-semibold text-forest" bodyClassName="mt-4 max-w-xl" summary={<><Plus className="size-5" /> Add an item</>}>
           <ItemForm />
-        </div>
-      </details>
+        </Disclosure>
 
       <Card title="Stock levels" aside={`${low.length} ${low.length === 1 ? "item" : "items"} at or below the warning level`}>
         {items.length === 0 ? (

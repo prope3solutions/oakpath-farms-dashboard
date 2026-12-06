@@ -85,7 +85,7 @@ export async function paySalaryAction(input: unknown): Promise<Result> {
   });
   if (error) return { ok: false, error: error.code === "22023" ? error.message : "Could not save the payment." };
   refresh();
-  return { ok: true, message: "Marked paid. It is also in Expenses under Salaries." };
+  return { ok: true, message: "Saved. It is also in Expenses under Salaries." };
 }
 
 export async function undoPaymentAction(paymentId: string): Promise<Result> {

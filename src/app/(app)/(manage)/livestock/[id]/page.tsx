@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CountBars } from "@/components/charts/count-bars";
 import { ActionButton } from "@/components/manage/action-button";
+import { DatePicker } from "@/components/ui/date-picker";
 import { BackLink, Card, Empty, Pill, Screen } from "@/components/manage/ui";
 import { PhotoThumb } from "@/components/photo-picker";
 import { Button } from "@/components/ui/button";
@@ -112,11 +113,11 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/li
             <form method="get" className="mb-4 flex flex-wrap items-end gap-3 rounded-xl bg-canvas p-3">
               <label className="grid gap-1 text-sm font-semibold">
                 Month
-                <input type="month" name="month" defaultValue={month} className="h-10 rounded-lg border border-input bg-white px-3 text-[15px] font-normal" />
+                <DatePicker mode="month" compact name="month" defaultValue={month} className="min-w-44 font-normal" />
               </label>
               <label className="grid gap-1 text-sm font-semibold">
                 One day
-                <input type="date" name="date" defaultValue={date} className="h-10 rounded-lg border border-input bg-white px-3 text-[15px] font-normal" />
+                <DatePicker compact name="date" defaultValue={date} className="min-w-44 font-normal" />
               </label>
               <Button type="submit" size="lg">
                 Filter

@@ -77,7 +77,7 @@ export function PayRentButton({ leaseId, period, periodLabel, amount, today }: {
         e.preventDefault();
         submit({ id, leaseId, period, ...v });
       }}
-      className="col-span-full grid gap-3 rounded-xl border bg-canvas p-3 sm:grid-cols-[1fr_1fr_auto]"
+      className="col-span-full grid gap-3 rounded-xl border bg-canvas p-3 animate-in fade-in slide-in-from-top-2 duration-300 sm:grid-cols-[1fr_1fr_auto]"
     >
       <p className="font-semibold sm:col-span-3">Rent from {periodLabel}</p>
       <FormField id={`rent-amt-${leaseId}`} label="Amount paid (₦)" inputMode="decimal" value={v.amount} onChange={(e) => setV((n) => ({ ...n, amount: e.target.value }))} />

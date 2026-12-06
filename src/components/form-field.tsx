@@ -1,3 +1,4 @@
+import { DatePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
@@ -8,6 +9,7 @@ export function FormField({
   label,
   error,
   hint,
+  type,
   ...input
 }: React.ComponentProps<typeof Input> & { id: string; label: string; error?: string; hint?: string }) {
   const describedBy = error ? `${id}-error` : hint ? `${id}-hint` : undefined;
@@ -16,7 +18,12 @@ export function FormField({
       <Label htmlFor={id} className="text-[15px] font-semibold">
         {label}
       </Label>
-      <Input id={id} aria-invalid={error ? true : undefined} aria-describedby={describedBy} {...input} />
+      {type === "date" ? (
+        // Dates use the app's own calendar, not the browser's.
+        <DatePicker id={id} invalid={Boolean(error)} aria-describedby={describedBy} {...input} />
+      ) : (
+        <Input id={id} type={type} aria-invalid={error ? true : undefined} aria-describedby={describedBy} {...input} />
+      )}
       {error ? (
         <p id={`${id}-error`} className="text-sm font-medium text-bad">
           {error}

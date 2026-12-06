@@ -1,5 +1,6 @@
 "use client";
 
+import { DatePicker } from "@/components/ui/date-picker";
 import { createContext, useContext, useState } from "react";
 import { addDays } from "@/lib/periods";
 
@@ -47,14 +48,14 @@ export function EntryDate({ value, onChange, today: todayProp, maxBack: maxBackP
           <label htmlFor={id} className="text-[15px] font-semibold">
             Pick the day this happened
           </label>
-          <input
+          <DatePicker
             id={id}
-            type="date"
             value={day}
             min={addDays(today, -maxBack)}
             max={today}
+            required
             onChange={(e) => onChange(e.target.value === today ? "" : e.target.value)}
-            className="h-12 w-full rounded-lg border border-input bg-white px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="h-12"
           />
           <p className="text-sm text-muted-foreground">
             {maxBack <= 7 ? `You can go back up to ${maxBack} days.` : "You can go back as far as you need."} Backdated entries are marked so the owner can see them.

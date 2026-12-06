@@ -79,17 +79,25 @@ export function PersonForm({ person, members, today }: { person?: { id: string }
   );
 }
 
-/** "Paid" on a person's row: amount (filled in), date, cash or transfer. */
-export function PayButton({ personId, name, month, amount, today }: { personId: string; name: string; month: string; amount: string; today: string }) {
+/**
+ * "Pay" on a person's row. Pay all of what is owed, or just a part (an advance):
+ * the amount starts as the balance and can be changed. Anything paid above the
+ * salary counts toward next month.
+ */
+export function PayButton({ personId, name, month, balance, label, today }: { personId: string; name: string; month: string; balance: string; label: string; today: string }) {
   const [open, setOpen] = useState(false);
-  const [id] = useState(newEntryId);
-  const [v, setV] = useState({ amount, paidOn: today, method: "transfer" as "transfer" | "cash" | "other", note: "" });
-  const { pending, error, submit } = useSubmit(paySalaryAction, () => setOpen(false));
+  const [id, setId] = useState(newEntryId);
+  const [v, setV] = useState({ amount: balance, paidOn: today, method: "transfer" as "transfer" | "cash" | "other", note: "" });
+  const { pending, error, submit } = useSubmit(paySalaryAction, () => {
+    setOpen(false);
+    setId(newEntryId());
+    setV({ amount: balance, paidOn: today, method: "transfer", note: "" });
+  });
 
   if (!open) {
     return (
-      <Button type="button" size="lg" onClick={() => setOpen(true)} aria-label={`Mark ${name} paid`}>
-        <Check /> Paid
+      <Button type="button" size="lg" variant={label === "Pay more" ? "outline" : "default"} onClick={() => setOpen(true)} aria-label={`${label}: ${name}`}>
+        <Check /> {label}
       </Button>
     );
   }
@@ -101,8 +109,12 @@ export function PayButton({ personId, name, month, amount, today }: { personId: 
       }}
       className="col-span-full grid gap-3 rounded-xl border bg-canvas p-3 sm:grid-cols-[1fr_1fr_auto]"
     >
-      <FormField id={`pay-amt-${personId}`} label="Amount paid (₦)" inputMode="decimal" value={v.amount} onChange={(e) => setV((n) => ({ ...n, amount: e.target.value }))} />
-      <FormField id={`pay-date-${personId}`} label="Paid on" type="date" value={v.paidOn} onChange={(e) => setV((n) => ({ ...n, paidOn: e.target.value }))} />
+      <p className="font-semibold sm:col-span-3">
+        Pay {name}: all or part of the salary
+        <small className="block font-normal text-muted-foreground">Type the amount you are paying now. Paying part leaves the rest still owing. Paying more than is owed comes off next month.</small>
+      </p>
+      <FormField id={`pay-amt-${personId}`} label="Amount paid now (₦)" inputMode="decimal" value={v.amount} onChange={(e) => setV((n) => ({ ...n, amount: e.target.value }))} />
+      <FormField id={`pay-date-${personId}`} label="Paid on" type="date" max={today} value={v.paidOn} onChange={(e) => setV((n) => ({ ...n, paidOn: e.target.value }))} />
       <fieldset className="grid gap-1.5">
         <legend className="mb-1.5 text-[15px] font-semibold">How</legend>
         <div className="flex gap-1.5">
@@ -115,11 +127,11 @@ export function PayButton({ personId, name, month, amount, today }: { personId: 
         </div>
       </fieldset>
       <div className="sm:col-span-3">
-        <FormField id={`pay-note-${personId}`} label="Note (optional)" placeholder="e.g. Half now, half on the 15th" value={v.note} onChange={(e) => setV((n) => ({ ...n, note: e.target.value }))} />
+        <FormField id={`pay-note-${personId}`} label="Note (optional)" placeholder="e.g. Asked for part of it for school fees" value={v.note} onChange={(e) => setV((n) => ({ ...n, note: e.target.value }))} />
       </div>
       <div className="flex flex-wrap items-center gap-2 sm:col-span-3">
         <Button type="submit" size="lg" disabled={pending}>
-          {pending ? "Saving…" : `Save: ${name} paid`}
+          {pending ? "Saving…" : `Save: paid ${name}`}
         </Button>
         <Button type="button" size="lg" variant="ghost" onClick={() => setOpen(false)}>
           Cancel
@@ -144,7 +156,7 @@ export function PayLabourButton({ personId, name, usual, today }: { personId: st
 
   if (!open) {
     return (
-      <Button type="button" size="lg" onClick={() => setOpen(true)} aria-label={`Pay ${name} now`}>
+      <Button type="button" size="lg" className="justify-self-end" onClick={() => setOpen(true)} aria-label={`Pay ${name} now`}>
         <Check /> Pay now
       </Button>
     );
@@ -155,7 +167,7 @@ export function PayLabourButton({ personId, name, usual, today }: { personId: st
         e.preventDefault();
         submit({ id, personId, ...v });
       }}
-      className="col-span-full grid gap-3 rounded-xl border bg-canvas p-3 sm:grid-cols-2"
+      className="col-span-full grid gap-3 rounded-xl border bg-canvas p-3 animate-in fade-in slide-in-from-top-2 duration-300 sm:grid-cols-2"
     >
       <FormField id={`lab-amt-${personId}`} label="Amount paid (₦)" inputMode="decimal" value={v.amount} onChange={(e) => setV((n) => ({ ...n, amount: e.target.value }))} />
       <FormField id={`lab-for-${personId}`} label="For what (optional)" placeholder="e.g. 3 days weeding" value={v.forWhat} onChange={(e) => setV((n) => ({ ...n, forWhat: e.target.value }))} />

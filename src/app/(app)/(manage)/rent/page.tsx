@@ -1,4 +1,5 @@
 import { Phone, Plus } from "lucide-react";
+import { Disclosure } from "@/components/ui/disclosure";
 import type { Metadata } from "next";
 import { ActionButton } from "@/components/manage/action-button";
 import { Card, Empty, Pill, type PillTone, Screen, Stat, StatRow } from "@/components/manage/ui";
@@ -107,17 +108,14 @@ export default async function RentPage() {
                       </span>
                     ) : null}
                     {l ? (
-                      <details className="col-span-full rounded-xl border bg-white px-4 py-2.5">
-                        <summary className="flex min-h-9 cursor-pointer list-none items-center font-semibold text-forest [&::-webkit-details-marker]:hidden">Change details</summary>
-                        <div className="mt-3 grid gap-4">
+                      <Disclosure className="col-span-full rounded-xl border bg-white px-4 py-2.5" summaryClassName="font-semibold text-forest" bodyClassName="mt-3 grid gap-4" summary={<>Change details</>}>
                           <LeaseForm lease={asForm(l)} today={today} />
                           <div className="border-t pt-3">
                             <ActionButton action={setLeaseActiveAction.bind(null, l.id, false)} confirm={`Stop tracking ${l.name}? Past payments stay on record.`} variant="destructive">
                               Lease has ended: stop tracking
                             </ActionButton>
                           </div>
-                        </div>
-                      </details>
+                        </Disclosure>
                     ) : null}
                   </li>
                 );
@@ -126,14 +124,9 @@ export default async function RentPage() {
           ) : (
             <Empty>No lease yet. Add the land or building you rent below, and we will remind you before rent is due.</Empty>
           )}
-          <details className="mt-4 rounded-xl border bg-canvas px-4 py-3" open={cards.length === 0 && stopped.length === 0}>
-            <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 font-semibold text-forest [&::-webkit-details-marker]:hidden">
-              <Plus className="size-5" /> Add a lease
-            </summary>
-            <div className="mt-3">
+          <Disclosure className="mt-4 rounded-xl border bg-canvas px-4 py-3" defaultOpen={cards.length === 0 && stopped.length === 0} summaryClassName="font-semibold text-forest" bodyClassName="mt-3" summary={<><Plus className="size-5" /> Add a lease</>}>
               <LeaseForm today={today} />
-            </div>
-          </details>
+            </Disclosure>
         </Card>
 
         {history.length ? (

@@ -34,7 +34,7 @@ export function Stat({ label, value, note }: { label: string; value: React.React
 }
 
 export function StatRow({ children }: { children: React.ReactNode }) {
-  return <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">{children}</div>;
+  return <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-[repeat(auto-fit,minmax(140px,1fr))]">{children}</div>;
 }
 
 const PILL = {

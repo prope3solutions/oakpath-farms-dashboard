@@ -1808,11 +1808,14 @@ export type Database = {
       payroll_month: {
         Args: { p_farm: string; p_month: string }
         Returns: {
+          balance_kobo: number
+          credit_kobo: number
           due_on: string
           job_title: string
           method: string
           monthly_kobo: number
           name: string
+          over_kobo: number
           paid_kobo: number
           paid_on: string
           payment_id: string

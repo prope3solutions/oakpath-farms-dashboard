@@ -528,8 +528,24 @@ select pg_temp.ok((select status from public.payroll_month('f0000000-0000-0000-0
   'Ticking Paid marks the month paid (a retry pays once)');
 select pg_temp.ok((select count(*) from public.expenses where category = 'Salaries' and amount_kobo = 6000000 and deleted_at is null) = 1,
   'Paying also records a Salaries expense');
-select pg_temp.refused($$select public.pay_salary(gen_random_uuid(), '70000000-0000-0000-0000-000000000001', current_date, 6000000, null, 'cash', null)$$,
-  'The same month cannot be paid twice');
+-- Paid in parts, and overpaid: the extra rolls into next month.
+select public.pay_salary('71000000-0000-0000-0000-000000000002', '70000000-0000-0000-0000-000000000001', current_date, 1000000, null, 'cash', 'Extra, advance');
+select pg_temp.ok((select over_kobo from public.payroll_month('f0000000-0000-0000-0000-00000000000a', current_date) where name = 'Musa') = 1000000,
+  'Paying more than the salary shows as overpaid');
+select pg_temp.ok((select credit_kobo from public.payroll_month('f0000000-0000-0000-0000-00000000000a', (date_trunc('month', current_date) + interval '1 month')::date) where name = 'Musa') = 1000000
+  and (select balance_kobo from public.payroll_month('f0000000-0000-0000-0000-00000000000a', (date_trunc('month', current_date) + interval '1 month')::date) where name = 'Musa') = 5000000,
+  'The overpaid money takes that much off next month');
+select public.pay_salary('71000000-0000-0000-0000-000000000003', '70000000-0000-0000-0000-000000000002', current_date, 3000000, null, 'cash', 'Part');
+select pg_temp.ok((select balance_kobo from public.payroll_month('f0000000-0000-0000-0000-00000000000a', current_date) where name = 'Ada') = 5000000
+  and (select status from public.payroll_month('f0000000-0000-0000-0000-00000000000a', current_date) where name = 'Ada') <> 'paid',
+  'A part payment leaves the balance owing');
+select public.pay_salary('71000000-0000-0000-0000-000000000004', '70000000-0000-0000-0000-000000000002', current_date, 5000000, null, 'cash', 'Rest');
+select pg_temp.ok((select status from public.payroll_month('f0000000-0000-0000-0000-00000000000a', current_date) where name = 'Ada') = 'paid'
+  and (select paid_kobo from public.payroll_month('f0000000-0000-0000-0000-00000000000a', current_date) where name = 'Ada') = 8000000,
+  'Paying the rest in a second part marks the month paid');
+select public.void_salary_payment('71000000-0000-0000-0000-000000000004');
+select public.void_salary_payment('71000000-0000-0000-0000-000000000003');
+
 select public.void_salary_payment('71000000-0000-0000-0000-000000000001');
 select pg_temp.ok((select status from public.payroll_month('f0000000-0000-0000-0000-00000000000a', current_date) where name = 'Musa') <> 'paid',
   'Undo makes it unpaid again');
